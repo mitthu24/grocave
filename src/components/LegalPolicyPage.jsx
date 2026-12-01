@@ -1,7 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { LEGAL_POLICIES } from '../data/legalPolicies';
 import { COMPANY_INFO } from '../data/companyData';
+import {
+  getCookieConsent,
+  saveCookieConsent,
+  listActiveGrocaveCookies,
+  DEFAULT_CONSENT
+} from '../utils/cookies';
 import { 
   ShieldCheck, 
   ArrowLeft, 
@@ -18,7 +24,9 @@ import {
   Trash2,
   CheckCircle2,
   MessageSquare,
-  AlertTriangle
+  AlertTriangle,
+  Cookie,
+  Sliders
 } from 'lucide-react';
 
 export default function LegalPolicyPage({ policyId }) {
@@ -31,6 +39,26 @@ export default function LegalPolicyPage({ policyId }) {
   const [deletionScope, setDeletionScope] = useState('all');
   const [deletionSubmitted, setDeletionSubmitted] = useState(false);
   const [trackingCode, setTrackingCode] = useState('');
+
+  // Interactive Cookie Preferences state (for /cookies page)
+  const [cookiePrefs, setCookiePrefs] = useState(() => getCookieConsent() || DEFAULT_CONSENT);
+  const [cookieSavedMsg, setCookieSavedMsg] = useState(false);
+  const [activeCookies, setActiveCookies] = useState([]);
+
+  useEffect(() => {
+    if (policyId === 'cookies') {
+      setCookiePrefs(getCookieConsent() || DEFAULT_CONSENT);
+      setActiveCookies(listActiveGrocaveCookies());
+    }
+  }, [policyId]);
+
+  const handleSaveCookiePrefs = (nextPrefs) => {
+    const saved = saveCookieConsent(nextPrefs);
+    setCookiePrefs(saved);
+    setActiveCookies(listActiveGrocaveCookies());
+    setCookieSavedMsg(true);
+    setTimeout(() => setCookieSavedMsg(false), 3000);
+  };
 
   const doc = LEGAL_POLICIES[policyId] || LEGAL_POLICIES.privacy;
 
@@ -179,6 +207,105 @@ export default function LegalPolicyPage({ policyId }) {
               </button>
             </div>
           </div>
+
+          {/* Interactive Cookie Preferences & Live Cookie Inspector (for /cookies) */}
+          {policyId === 'cookies' && (
+            <div className="mb-10 p-5 sm:p-7 rounded-2xl bg-[#161626] border border-[#6A00FF]/40 shadow-xl">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div className="flex items-center gap-2.5 text-white font-bold text-base sm:text-lg">
+                  <Cookie className="w-5 h-5 text-[#a855f7]" />
+                  <span>Manage Your Cookie Consent</span>
+                </div>
+                {cookieSavedMsg && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs font-bold">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Preferences Saved in Browser Cookies</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-xs">
+                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-white">Strictly Necessary & Payment 3DS</div>
+                    <div className="text-[11px] text-gray-400">Session integrity & checkout security</div>
+                  </div>
+                  <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-bold">
+                    Locked On
+                  </span>
+                </div>
+
+                <label className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3 cursor-pointer hover:border-[#6A00FF]/40">
+                  <div>
+                    <div className="font-bold text-white">Functional & UI Preferences</div>
+                    <div className="text-[11px] text-gray-400">Currency (INR) & locale memory</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={cookiePrefs.functional}
+                    onChange={(e) => setCookiePrefs({ ...cookiePrefs, functional: e.target.checked })}
+                    className="h-4 w-4 accent-[#6A00FF] cursor-pointer"
+                  />
+                </label>
+
+                <label className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10 flex items-center justify-between gap-3 cursor-pointer hover:border-[#6A00FF]/40 sm:col-span-2">
+                  <div>
+                    <div className="font-bold text-white">Performance & Speed Diagnostics Telemetry</div>
+                    <div className="text-[11px] text-gray-400">Helps optimize mobile page speed & checkout reliability (zero ad tracking)</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={cookiePrefs.analytics}
+                    onChange={(e) => setCookiePrefs({ ...cookiePrefs, analytics: e.target.checked })}
+                    className="h-4 w-4 accent-[#6A00FF] cursor-pointer"
+                  />
+                </label>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2.5 mb-5">
+                <button
+                  type="button"
+                  onClick={() => handleSaveCookiePrefs(cookiePrefs)}
+                  className="px-4 py-2 rounded-xl bg-[#6A00FF] hover:bg-[#5800d4] text-white text-xs font-bold shadow-md flex items-center gap-1.5"
+                >
+                  <Sliders className="w-3.5 h-3.5" />
+                  <span>Save Selected Preferences</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveCookiePrefs({ functional: true, analytics: true })}
+                  className="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 text-xs font-bold"
+                >
+                  Accept All Cookies
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleSaveCookiePrefs({ functional: false, analytics: false })}
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 text-xs font-semibold"
+                >
+                  Essential Only
+                </button>
+              </div>
+
+              {/* Active Browser Cookies Inspector */}
+              <div className="pt-4 border-t border-white/10">
+                <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-2">
+                  Active Browser Cookies on This Domain ({activeCookies.length})
+                </div>
+                {activeCookies.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {activeCookies.map((c, idx) => (
+                      <span key={idx} className="px-2.5 py-1 rounded-lg bg-black/40 border border-white/10 text-[11px] font-mono text-[#b992ff]">
+                        {c.name}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-xs text-gray-500">No browser cookies set yet. Save preferences above to record your consent cookie.</div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Interactive Meta WhatsApp Data Deletion Request Widget */}
           {policyId === 'data-deletion' && (

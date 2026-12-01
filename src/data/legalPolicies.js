@@ -368,5 +368,63 @@ export const LEGAL_POLICIES = {
         • Registered Statutory Address: ${COMPANY_INFO.registeredAddress.full}`
       }
     ]
+  },
+
+  cookies: {
+    id: "cookies",
+    title: "Cookie Policy",
+    subtitle: "Transparent Cookie Usage, Payment Security Cookies & User Consent Controls",
+    lastUpdated: "December 2026",
+    content: [
+      {
+        heading: "1. What Are Cookies?",
+        text: `Cookies are small text files placed on your browser or mobile device when you visit GROCAVE (grocave.online) or complete a centralized software checkout for any GROCAVE mother-company or subsidiary platform. Cookies help secure your session, remember your display preferences, prevent payment fraud, and enable seamless access handoff after successful transactions.`
+      },
+      {
+        heading: "2. Categories of Cookies We Use",
+        subsections: [
+          {
+            title: "Strictly Necessary & Essential Cookies (Always Active):",
+            detail: `Required for core website navigation, encrypted session state (grocave_sid), consent record persistence (grocave_cookie_consent_v2), CSRF protection, and admin authentication security. These cookies cannot be switched off because the site cannot function securely without them.`
+          },
+          {
+            title: "Payment Gateway & Fraud-Prevention Cookies (Checkout Active):",
+            detail: `When you initiate a payment via GROCAVE's unified checkout (Razorpay, PayU India, Cashfree, PhonePe PG, or Direct UPI), RBI-compliant payment processors set short-lived security cookies strictly for 3D-Secure authentication, UPI intent verification, fraud telemetry, and preventing duplicate charges.`
+          },
+          {
+            title: "Functional & Preference Cookies (Optional):",
+            detail: `Remembers user interface settings (grocave_ui_prefs), preferred currency (INR), locale, and non-sensitive inquiry form preferences so you do not have to re-enter them on return visits.`
+          },
+          {
+            title: "Performance & Analytics Cookies (Optional):",
+            detail: `Aggregated, privacy-preserving page performance telemetry (grocave_analytics_optin) used to optimize mobile loading speeds, diagnose UI layout regressions, and improve checkout conversion reliability. GROCAVE never deploys invasive third-party advertising trackers or cross-site ad retargeting pixels.`
+          }
+        ]
+      },
+      {
+        heading: "3. Mother-Company & Multi-Website Checkout Cookies",
+        text: `GROCAVE acts as the centralized billing and payment hub for multiple proprietary software websites and SaaS platforms operated by GROCAVE (GSTIN: ${COMPANY_INFO.gstin}). When you click a purchase link from a subsidiary website and land on grocave.online/pay, temporary first-party checkout state cookies and signed redirect tokens are used solely to verify payment completion and securely provision your software license on the destination website.`
+      },
+      {
+        heading: "4. Cookie Retention & Lifespan",
+        text: `• Session & Security Cookies (grocave_sid): Retained for up to 30 days or until session logout.
+        • Consent Preferences (grocave_cookie_consent_v2): Retained for 180 days so we honor your exact opt-in / opt-out choice under the Indian DPDP Act 2023.
+        • Functional & Analytics Cookies: Only stored when explicitly opted-in, retained for up to 180 days, and immediately purged if you withdraw consent via Cookie Settings.`
+      },
+      {
+        heading: "5. Managing or Withdrawing Your Consent",
+        text: `You have complete control over non-essential cookies at any time:
+        • Use the interactive Cookie Preferences panel right on this page or click "Cookie Settings" in the website footer.
+        • You may also clear or block cookies through your browser settings (Chrome, Safari, Edge, Firefox). Note that blocking strictly necessary cookies may interfere with secure payment checkout or portal login.`
+      },
+      {
+        heading: "6. Contact & Compliance Inquiries",
+        text: `For questions regarding our Cookie Policy or Indian DPDP Act 2023 consent compliance:
+        • Grievance Cell: ${COMPANY_INFO.compliance.grievanceOfficer}
+        • Email: ${COMPANY_INFO.compliance.grievanceEmail}
+        • Telephone / WhatsApp: ${COMPANY_INFO.contact.phoneFormatted}
+        • Office Address: ${COMPANY_INFO.officeAddress.full}`
+      }
+    ]
   }
 };

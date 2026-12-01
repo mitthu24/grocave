@@ -14,7 +14,8 @@ import {
   Phone, 
   Mail,
   ArrowLeft,
-  Trash2
+  Trash2,
+  Cookie
 } from 'lucide-react';
 
 export default function LegalDirectoryPage() {
@@ -27,6 +28,15 @@ export default function LegalDirectoryPage() {
       icon: ShieldCheck,
       color: "text-purple-400",
       bg: "bg-purple-500/10"
+    },
+    {
+      path: "/cookies",
+      title: "Cookie Policy & Preferences",
+      badge: "Browser & Checkout Security",
+      desc: "Detailed disclosure of essential session cookies, Razorpay/PayU/UPI payment fraud-prevention cookies, and interactive user consent controls.",
+      icon: Cookie,
+      color: "text-violet-400",
+      bg: "bg-violet-500/10"
     },
     {
       path: "/data-deletion",

@@ -2,12 +2,14 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import GrocaveLogo from './GrocaveLogo';
 import { COMPANY_INFO } from '../data/companyData';
+import { triggerCookieSettingsModal } from '../utils/cookies';
 import { 
   Phone, 
   Mail, 
   MapPin, 
   ShieldCheck, 
-  ArrowUp
+  ArrowUp,
+  Cookie
 } from 'lucide-react';
 
 export default function Footer() {
@@ -97,6 +99,11 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
+                <Link to="/cookies" className="hover:text-white transition-colors text-left block">
+                  Cookie Policy
+                </Link>
+              </li>
+              <li>
                 <Link to="/data-deletion" className="hover:text-[#a855f7] font-medium transition-colors text-left block flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
                   <span>User Data Deletion</span>
@@ -176,10 +183,19 @@ export default function Footer() {
           <div>
             © {new Date().getFullYear()} <strong className="text-gray-300">GROCAVE</strong>. All Rights Reserved.
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <span>GSTIN: <strong className="text-gray-400 font-mono">{COMPANY_INFO.gstin}</strong></span>
             <span>•</span>
             <span className="text-[#a855f7] font-semibold">BUILD • GROW • THRIVE</span>
+            <span>•</span>
+            <button
+              type="button"
+              onClick={triggerCookieSettingsModal}
+              className="inline-flex items-center gap-1 text-gray-400 hover:text-white transition-colors"
+            >
+              <Cookie className="w-3 h-3 text-[#a855f7]" />
+              <span>Cookie Settings</span>
+            </button>
             <span>•</span>
             <Link to="/login" className="text-gray-500 hover:text-gray-300 transition-colors">
               Admin Portal

@@ -1,6 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import GrocaveLogo from '../components/GrocaveLogo';
+import AdminProductsTab from '../components/admin/AdminProductsTab';
+import AdminPaymentsHubTab from '../components/admin/AdminPaymentsHubTab';
+import {
+  getProducts,
+  getOrders,
+  getGatewayConfig
+} from '../data/commerceStore';
 import { 
   getCurrentAdminUser, 
   adminLogout, 
@@ -46,17 +53,25 @@ import {
   TrendingUp, 
   RefreshCw,
   Eye,
-  EyeOff
+  EyeOff,
+  AlertTriangle,
+  Package,
+  CreditCard,
+  SlidersHorizontal
 } from 'lucide-react';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(null);
-  const [activeTab, setActiveTab] = useState('leads'); // 'dashboard' | 'leads' | 'team' | 'settings'
+  const [activeTab, setActiveTab] = useState('leads'); // 'dashboard' | 'leads' | 'products' | 'payments' | 'team' | 'settings'
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
 
   // Data states
   const [leads, setLeads] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [gateways, setGateways] = useState(() => getGatewayConfig());
 
   // Leads Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -109,22 +124,31 @@ export default function AdminDashboard() {
     setCurrentUser(user);
     loadData();
 
-    // Listen to reactive lead additions
-    const handleLeadAdded = () => loadData();
-    window.addEventListener('grocave_lead_added', handleLeadAdded);
-    window.addEventListener('grocave_lead_updated', handleLeadAdded);
-    window.addEventListener('grocave_lead_deleted', handleLeadAdded);
+    // Listen to reactive lead, product, and order additions
+    const handleSync = () => loadData();
+    window.addEventListener('grocave_lead_added', handleSync);
+    window.addEventListener('grocave_lead_updated', handleSync);
+    window.addEventListener('grocave_lead_deleted', handleSync);
+    window.addEventListener('grocave_products_updated', handleSync);
+    window.addEventListener('grocave_orders_updated', handleSync);
+    window.addEventListener('grocave_gateways_updated', handleSync);
 
     return () => {
-      window.removeEventListener('grocave_lead_added', handleLeadAdded);
-      window.removeEventListener('grocave_lead_updated', handleLeadAdded);
-      window.removeEventListener('grocave_lead_deleted', handleLeadAdded);
+      window.removeEventListener('grocave_lead_added', handleSync);
+      window.removeEventListener('grocave_lead_updated', handleSync);
+      window.removeEventListener('grocave_lead_deleted', handleSync);
+      window.removeEventListener('grocave_products_updated', handleSync);
+      window.removeEventListener('grocave_orders_updated', handleSync);
+      window.removeEventListener('grocave_gateways_updated', handleSync);
     };
   }, [navigate]);
 
   const loadData = () => {
     setLeads(getLeads());
     setTeamMembers(getTeamMembers());
+    setProducts(getProducts());
+    setOrders(getOrders());
+    setGateways(getGatewayConfig());
   };
 
   const handleLogout = () => {
@@ -355,6 +379,40 @@ export default function AdminDashboard() {
                 {newLeadsCount} New
               </span>
             )}
+          </button>
+
+          <button
+            onClick={() => setActiveTab('products')}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+              activeTab === 'products'
+                ? 'bg-[#6A00FF] text-white shadow-lg shadow-[#6A00FF]/30'
+                : 'text-gray-300 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <Package className="w-4 h-4" />
+              <span>Products & Catalog</span>
+            </div>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-white/10 text-gray-300">
+              {products.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('payments')}
+            className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+              activeTab === 'payments'
+                ? 'bg-[#6A00FF] text-white shadow-lg shadow-[#6A00FF]/30'
+                : 'text-gray-300 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <div className="flex items-center gap-3">
+              <CreditCard className="w-4 h-4" />
+              <span>Payments & Pay Hub</span>
+            </div>
+            <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300">
+              {orders.length}
+            </span>
           </button>
 
           {currentUser.role === 'superadmin' && (
@@ -832,6 +890,16 @@ export default function AdminDashboard() {
           </div>
         )}
 
+        {/* ================= VIEW: PRODUCTS & MULTI-SITE CATALOG ================= */}
+        {activeTab === 'products' && (
+          <AdminProductsTab products={products} onRefresh={loadData} />
+        )}
+
+        {/* ================= VIEW: MOTHER-COMPANY PAYMENTS HUB ================= */}
+        {activeTab === 'payments' && (
+          <AdminPaymentsHubTab orders={orders} gateways={gateways} onRefresh={loadData} />
+        )}
+
         {/* ================= VIEW: TEAM & ROLES (SUPERADMIN RBAC) ================= */}
         {activeTab === 'team' && currentUser.role === 'superadmin' && (
           <div className="space-y-6 animate-fadeIn">
@@ -1062,20 +1130,20 @@ export default function AdminDashboard() {
 
       {/* ================= MOBILE BOTTOM APP NAVIGATION BAR ================= */}
       {/* App-like floating bar designed specifically for smartphones */}
-      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0e0e16]/95 backdrop-blur-xl border-t border-white/10 px-3 py-2 pb-safe shadow-[0_-10px_25px_-5px_rgba(0,0,0,0.8)]">
-        <div className={`grid ${currentUser.role === 'superadmin' ? 'grid-cols-4' : 'grid-cols-3'} gap-1 max-w-md mx-auto`}>
+      <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#0e0e16]/95 backdrop-blur-xl border-t border-white/10 px-2 py-2 pb-safe shadow-[0_-10px_25px_-5px_rgba(0,0,0,0.8)]">
+        <div className="grid grid-cols-5 gap-1 max-w-md mx-auto">
           <button
-            onClick={() => setActiveTab('dashboard')}
+            onClick={() => { setActiveTab('dashboard'); setMobileMoreOpen(false); }}
             className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition-all ${
               activeTab === 'dashboard' ? 'text-[#a855f7] bg-[#6A00FF]/15 font-bold' : 'text-gray-400 hover:text-white'
             }`}
           >
             <LayoutDashboard className="w-4 h-4 mb-1" />
-            <span className="text-[10px] tracking-tight">Overview</span>
+            <span className="text-[10px] tracking-tight">Home</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('leads')}
+            onClick={() => { setActiveTab('leads'); setMobileMoreOpen(false); }}
             className={`relative flex flex-col items-center justify-center py-1.5 rounded-xl transition-all ${
               activeTab === 'leads' ? 'text-[#a855f7] bg-[#6A00FF]/15 font-bold' : 'text-gray-400 hover:text-white'
             }`}
@@ -1091,28 +1159,70 @@ export default function AdminDashboard() {
             <span className="text-[10px] tracking-tight">Leads</span>
           </button>
 
-          {currentUser.role === 'superadmin' && (
-            <button
-              onClick={() => setActiveTab('team')}
-              className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition-all ${
-                activeTab === 'team' ? 'text-[#a855f7] bg-[#6A00FF]/15 font-bold' : 'text-gray-400 hover:text-white'
-              }`}
-            >
-              <UserCheck className="w-4 h-4 mb-1" />
-              <span className="text-[10px] tracking-tight">Team</span>
-            </button>
-          )}
-
           <button
-            onClick={() => setActiveTab('settings')}
+            onClick={() => { setActiveTab('products'); setMobileMoreOpen(false); }}
             className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition-all ${
-              activeTab === 'settings' ? 'text-[#a855f7] bg-[#6A00FF]/15 font-bold' : 'text-gray-400 hover:text-white'
+              activeTab === 'products' ? 'text-[#a855f7] bg-[#6A00FF]/15 font-bold' : 'text-gray-400 hover:text-white'
             }`}
           >
-            <KeyRound className="w-4 h-4 mb-1" />
-            <span className="text-[10px] tracking-tight">Security</span>
+            <Package className="w-4 h-4 mb-1" />
+            <span className="text-[10px] tracking-tight">Products</span>
+          </button>
+
+          <button
+            onClick={() => { setActiveTab('payments'); setMobileMoreOpen(false); }}
+            className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition-all ${
+              activeTab === 'payments' ? 'text-[#a855f7] bg-[#6A00FF]/15 font-bold' : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <CreditCard className="w-4 h-4 mb-1" />
+            <span className="text-[10px] tracking-tight">Pay Hub</span>
+          </button>
+
+          <button
+            onClick={() => setMobileMoreOpen(!mobileMoreOpen)}
+            className={`flex flex-col items-center justify-center py-1.5 rounded-xl transition-all ${
+              activeTab === 'team' || activeTab === 'settings' || mobileMoreOpen
+                ? 'text-[#a855f7] bg-[#6A00FF]/15 font-bold'
+                : 'text-gray-400 hover:text-white'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4 mb-1" />
+            <span className="text-[10px] tracking-tight">More</span>
           </button>
         </div>
+
+        {/* Mobile App Quick Sheet for Team & Security */}
+        {mobileMoreOpen && (
+          <div className="mt-2 pt-2 border-t border-white/10 grid grid-cols-2 gap-2 max-w-md mx-auto animate-fadeIn">
+            {currentUser.role === 'superadmin' && (
+              <button
+                onClick={() => { setActiveTab('team'); setMobileMoreOpen(false); }}
+                className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold border ${
+                  activeTab === 'team'
+                    ? 'bg-[#6A00FF] text-white border-[#6A00FF]'
+                    : 'bg-white/5 text-gray-200 border-white/10'
+                }`}
+              >
+                <UserCheck className="w-4 h-4" />
+                <span>Team & Roles</span>
+              </button>
+            )}
+            <button
+              onClick={() => { setActiveTab('settings'); setMobileMoreOpen(false); }}
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold border ${
+                currentUser.role !== 'superadmin' ? 'col-span-2' : ''
+              } ${
+                activeTab === 'settings'
+                  ? 'bg-[#6A00FF] text-white border-[#6A00FF]'
+                  : 'bg-white/5 text-gray-200 border-white/10'
+              }`}
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>Security & Password</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* ================= MODAL: LEAD INTERNAL NOTES ================= */}
@@ -1487,6 +1597,42 @@ export default function AdminDashboard() {
                     <div>
                       <span className="font-bold text-white block">View Analytics & Pipeline Metrics</span>
                       <span className="text-[11px] text-gray-400">Inspect total inquiries, conversion rates, and performance overview.</span>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 text-gray-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newTeamForm.permissions.includes('manage_products')}
+                      onChange={(e) => {
+                        const perms = e.target.checked 
+                          ? [...newTeamForm.permissions, 'manage_products']
+                          : newTeamForm.permissions.filter(p => p !== 'manage_products');
+                        setNewTeamForm({ ...newTeamForm, permissions: perms });
+                      }}
+                      className="mt-0.5 rounded border-white/20 text-[#6A00FF] focus:ring-0"
+                    />
+                    <div>
+                      <span className="font-bold text-white block">Manage Products & Subsidiary Catalog</span>
+                      <span className="text-[11px] text-gray-400">Create products, toggle visibility on grocave.online, and configure target website webhooks.</span>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 text-gray-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newTeamForm.permissions.includes('manage_payments')}
+                      onChange={(e) => {
+                        const perms = e.target.checked 
+                          ? [...newTeamForm.permissions, 'manage_payments']
+                          : newTeamForm.permissions.filter(p => p !== 'manage_payments');
+                        setNewTeamForm({ ...newTeamForm, permissions: perms });
+                      }}
+                      className="mt-0.5 rounded border-white/20 text-[#6A00FF] focus:ring-0"
+                    />
+                    <div>
+                      <span className="font-bold text-white block">Payments Hub & Gateway Controls</span>
+                      <span className="text-[11px] text-gray-400">Configure Razorpay/PayU/UPI gateways, approve UPI UTRs, and re-send cross-site webhooks.</span>
                     </div>
                   </label>
 

@@ -11,6 +11,7 @@ import LegalDirectoryPage from './pages/LegalDirectoryPage';
 import LegalPolicyPage from './components/LegalPolicyPage';
 import LoginPage from './pages/LoginPage';
 import AdminDashboard from './pages/AdminDashboard';
+import CheckoutPage from './pages/CheckoutPage';
 
 import SolutionsSection from './components/SolutionsSection';
 import ProblemSolvingMatrix from './components/ProblemSolvingMatrix';
@@ -30,14 +31,16 @@ export default function App() {
     if (window.location.hash) {
       const hash = window.location.hash.replace('#', '').toLowerCase();
       const validRoutes = [
-        'privacy', 'terms', 'refund', 'delivery', 'grievance', 'disclaimer',
+        'privacy', 'cookies', 'cookie-policy', 'terms', 'refund', 'delivery', 'grievance', 'disclaimer',
         'data-deletion', 'user-data-deletion',
         'legal', 'solutions', 'problem-solving', 'products', 'about', 'contact',
-        'login', 'admin'
+        'checkout', 'login', 'admin'
       ];
       if (validRoutes.includes(hash)) {
         if (hash === 'user-data-deletion') {
           navigate('/data-deletion', { replace: true });
+        } else if (hash === 'cookie-policy') {
+          navigate('/cookies', { replace: true });
         } else {
           navigate('/' + hash, { replace: true });
         }
@@ -120,6 +123,8 @@ export default function App() {
 
           {/* SEPARATE DEDICATED LEGAL & POLICY PAGES (REAL CLEAN URLS, NO HASH, NO TABS) */}
           <Route path="/privacy" element={<div className="pt-20"><LegalPolicyPage policyId="privacy" /></div>} />
+          <Route path="/cookies" element={<div className="pt-20"><LegalPolicyPage policyId="cookies" /></div>} />
+          <Route path="/cookie-policy" element={<Navigate to="/cookies" replace />} />
           <Route path="/data-deletion" element={<div className="pt-20"><LegalPolicyPage policyId="data-deletion" /></div>} />
           <Route path="/user-data-deletion" element={<Navigate to="/data-deletion" replace />} />
           <Route path="/terms" element={<div className="pt-20"><LegalPolicyPage policyId="terms" /></div>} />
@@ -127,6 +132,10 @@ export default function App() {
           <Route path="/delivery" element={<div className="pt-20"><LegalPolicyPage policyId="delivery" /></div>} />
           <Route path="/grievance" element={<div className="pt-20"><LegalPolicyPage policyId="grievance" /></div>} />
           <Route path="/disclaimer" element={<div className="pt-20"><LegalPolicyPage policyId="disclaimer" /></div>} />
+
+          {/* Mother-Company Centralized Payment Checkout */}
+          <Route path="/pay/:productId" element={<CheckoutPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
 
           {/* Admin & Lead Management Portal */}
           <Route path="/login" element={<LoginPage />} />
