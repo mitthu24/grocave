@@ -25,6 +25,11 @@ export default function App() {
   const location = useLocation();
 
   const isAdminRoute = location.pathname.startsWith('/admin') || location.pathname === '/login';
+  const isCheckoutRoute =
+    location.pathname.startsWith('/pay/') ||
+    location.pathname === '/pay' ||
+    location.pathname === '/checkout';
+  const hideMarketingChrome = isAdminRoute || isCheckoutRoute;
 
   // Auto-redirect legacy #hash to real /path URLs
   React.useEffect(() => {
@@ -57,8 +62,8 @@ export default function App() {
       {/* Scroll to top on every route change */}
       <ScrollToTop />
 
-      {/* Top Navbar (Public website only) */}
-      {!isAdminRoute && <Navbar />}
+      {/* Top Navbar (Public marketing website only) */}
+      {!hideMarketingChrome && <Navbar />}
 
       {/* Main Routed Page Content */}
       <main className="flex-grow">
@@ -147,14 +152,14 @@ export default function App() {
         </Routes>
       </main>
 
-      {/* Footer with direct links to all legal pages (Public website only) */}
-      {!isAdminRoute && <Footer />}
+      {/* Footer with direct links to all legal pages (Public marketing website only) */}
+      {!hideMarketingChrome && <Footer />}
 
-      {/* Floating Action Bar for Mobile Phones (Public website only) */}
-      {!isAdminRoute && <PhoneQuickBar />}
+      {/* Floating Action Bar for Mobile Phones (Public marketing website only) */}
+      {!hideMarketingChrome && <PhoneQuickBar />}
 
-      {/* Statutory Cookie Consent Banner (Public website only) */}
-      {!isAdminRoute && <CookieBanner />}
+      {/* Statutory Cookie Consent Banner (Public marketing website only) */}
+      {!hideMarketingChrome && <CookieBanner />}
     </div>
   );
 }

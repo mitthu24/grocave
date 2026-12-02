@@ -64,7 +64,10 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const b = req.body || {};
-      const productSlug = String(b.productSlug || (b.paymentType === 'member_fee' ? 'repsetu-member-fee' : 'repsetu-pro')).trim();
+      const productSlug = String(b.productSlug || '').trim();
+      if (!productSlug) {
+        return res.status(400).json({ error: 'productSlug is required.' });
+      }
 
       const { rows: prodRows } = await db.query(
         `SELECT * FROM grocave_products WHERE LOWER(slug) = $1 OR LOWER(id) = $1 LIMIT 1`,
@@ -104,7 +107,7 @@ export default async function handler(req, res) {
           paymentType,
           amount,
           gstRate,
-          String(b.title || product?.name || 'RepSetu Online Payment'),
+          String(b.title || product?.name || 'Online Payment'),
           String(b.description || product?.tagline || ''),
           String(b.planCode || product?.planCode || productSlug),
           String(b.gymId || ''),
@@ -121,8 +124,8 @@ export default async function handler(req, res) {
         ]
       );
 
-      const host = req.headers.host || 'grocave.online';
-      const protocol = host.includes('localhost') ? 'http' : 'https';
+      const host = req.headers['x-forwarded-host'] || req.headers.host;
+      const protocol = String(host || '').includes('localhost') ? 'http' : 'https';
       const checkoutUrl = `${protocol}://${host}/pay/${product?.slug || productSlug}?session=${sessionId}`;
 
       return res.status(201).json({
