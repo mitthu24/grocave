@@ -63,26 +63,31 @@ export default function CheckoutPage() {
   const [gateways, setGateways] = useState(null);
   const [selectedGateway, setSelectedGateway] = useState('razorpay');
 
-  // RepSetu / Multi-website query parameters
+  // RepSetu / Multi-website query parameters (supports flexible param aliases)
   const sessionId = searchParams.get('session') || '';
-  const queryPaymentType = searchParams.get('payment_type') || '';
+  const queryPaymentType = searchParams.get('payment_type') || searchParams.get('type') || '';
   const queryGymId = searchParams.get('gym_id') || '';
   const queryGymName = searchParams.get('gym_name') || '';
   const queryGymOwnerEmail = searchParams.get('gym_owner_email') || '';
-  const queryRefId = searchParams.get('ref_id') || searchParams.get('invoice_id') || '';
-  const queryPlan = searchParams.get('plan') || searchParams.get('plan_code') || '';
-  const queryTitle = searchParams.get('title') || '';
-  const queryReturnUrl = searchParams.get('return_url') || '';
+  const queryRefId = searchParams.get('ref_id') || searchParams.get('invoice_id') || searchParams.get('subscription_id') || '';
+  const queryPlan = searchParams.get('plan') || searchParams.get('plan_code') || searchParams.get('plan_name') || '';
+  const queryTitle = searchParams.get('title') || searchParams.get('plan_name') || '';
+  const queryReturnUrl = searchParams.get('return_url') || searchParams.get('redirect_url') || searchParams.get('callback_url') || '';
   const queryWebhookUrl = searchParams.get('webhook_url') || '';
 
-  // Customer Billing Details (auto-prefilled if coming from RepSetu or another website)
+  // Customer Billing Details (auto-fetched when redirected from RepSetu or another website)
+  const initialName = searchParams.get('name') || searchParams.get('full_name') || searchParams.get('customer_name') || '';
+  const initialEmail = searchParams.get('email') || searchParams.get('user_email') || searchParams.get('customer_email') || '';
+  const initialPhone = searchParams.get('phone') || searchParams.get('mobile') || searchParams.get('customer_phone') || '';
+
   const [customer, setCustomer] = useState({
-    name: searchParams.get('name') || searchParams.get('customer_name') || '',
-    email: searchParams.get('email') || searchParams.get('customer_email') || '',
-    phone: searchParams.get('phone') || searchParams.get('customer_phone') || '',
+    name: initialName,
+    email: initialEmail,
+    phone: initialPhone,
     gstin: searchParams.get('gstin') || '',
     externalUserId: searchParams.get('user_id') || searchParams.get('member_id') || searchParams.get('external_user_id') || ''
   });
+  const [editingCustomer, setEditingCustomer] = useState(false);
 
   // Direct UPI states
   const [upiUtr, setUpiUtr] = useState('');
@@ -94,6 +99,7 @@ export default function CheckoutPage() {
   const [completedOrder, setCompletedOrder] = useState(null);
   const [webhookResult, setWebhookResult] = useState(null);
   const [showPayload, setShowPayload] = useState(false);
+  const [redirectCountdown, setRedirectCountdown] = useState(null);
 
   // Load LIVE product price, checkout session, and gateway config from Railway PostgreSQL
   useEffect(() => {
@@ -256,7 +262,7 @@ export default function CheckoutPage() {
 
   const pricing = useMemo(() => {
     if (!selectedProduct && !sessionData) return { base: 0, gst: 0, total: 0, gstRate: 18 };
-    const queryAmt = Number(searchParams.get('amount'));
+    const queryAmt = Number(searchParams.get('amount') || searchParams.get('price'));
     const queryGstRaw = searchParams.get('gst');
 
     let base = Number(selectedProduct?.price) || 0;
@@ -294,9 +300,49 @@ export default function CheckoutPage() {
     return `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(pn)}&am=${pricing.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(tn)}`;
   }, [gateways, selectedProduct, pricing.total, contextMeta]);
 
+  const isAutoFetched = Boolean(
+    customer.name.trim() &&
+    (customer.phone.replace(/[^0-9]/g, '').length >= 10 || customer.email.includes('@')) &&
+    (sessionId || initialName || initialPhone || initialEmail || queryGymId)
+  );
+
+  // Effective email fallback for phone-only gym members so PayU/Razorpay never fail validation
+  const resolvedCustomerEmail = useMemo(() => {
+    if (customer.email.trim() && customer.email.includes('@')) return customer.email.trim();
+    const digits = customer.phone.replace(/[^0-9]/g, '').slice(-10);
+    return digits ? `member.${digits}@repsetu.online` : '';
+  }, [customer.email, customer.phone]);
+
+  // Auto-redirect back to RepSetu/subsidiary panel 3 seconds after online payment succeeds
+  useEffect(() => {
+    if (!completedOrder || completedOrder.status !== 'paid') return;
+    const targetUrl = buildSubsidiaryReturnUrl(completedOrder);
+    if (!targetUrl || !queryReturnUrl && !sessionData?.returnUrl) return;
+
+    setRedirectCountdown(3);
+    const interval = setInterval(() => {
+      setRedirectCountdown((prev) => {
+        if (prev === null) {
+          clearInterval(interval);
+          return null;
+        }
+        if (prev <= 1) {
+          clearInterval(interval);
+          window.location.href = targetUrl;
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [completedOrder, queryReturnUrl, sessionData]);
+
   const validateCustomer = () => {
     if (!customer.name.trim()) return 'Please enter your full name.';
-    if (!customer.email.trim() || !customer.email.includes('@')) return 'Please enter a valid email address for receipt & instant activation.';
+    if (!contextMeta.isMemberFee && (!customer.email.trim() || !customer.email.includes('@'))) {
+      return 'Please enter a valid email address for receipt & instant activation.';
+    }
     if (!customer.phone.trim() || customer.phone.replace(/[^0-9]/g, '').length < 10) {
       return 'Please enter a valid 10-digit phone or WhatsApp number.';
     }
@@ -321,7 +367,7 @@ export default function CheckoutPage() {
       externalUserId: customer.externalUserId.trim(),
       externalReferenceId: contextMeta.externalReferenceId,
       customerName: customer.name.trim(),
-      customerEmail: customer.email.trim(),
+      customerEmail: resolvedCustomerEmail,
       customerPhone: customer.phone.trim(),
       customerGstin: customer.gstin.trim(),
       baseAmount: pricing.base,
@@ -419,7 +465,7 @@ export default function CheckoutPage() {
             description: `${contextMeta.displayTitle} • ${selectedProduct.targetWebsiteName}`,
             prefill: {
               name: customer.name,
-              email: customer.email,
+              email: resolvedCustomerEmail,
               contact: customer.phone
             },
             notes: {
@@ -507,7 +553,7 @@ export default function CheckoutPage() {
               amount: amountStr,
               productinfo,
               firstname,
-              email: customer.email.trim(),
+              email: resolvedCustomerEmail,
               udf1: selectedProduct.id,
               udf2: contextMeta.planCode || '',
               udf3: customer.externalUserId || ''
@@ -542,7 +588,7 @@ export default function CheckoutPage() {
               amount: amountStr,
               productinfo,
               firstname,
-              email: customer.email.trim(),
+              email: resolvedCustomerEmail,
               phone: customer.phone.replace(/[^0-9]/g, '').slice(-10),
               surl,
               furl,
@@ -770,6 +816,23 @@ export default function CheckoutPage() {
               </div>
             )}
 
+            {/* Auto-Redirect Countdown Notice */}
+            {returnRedirectUrl && !isPendingUpi && redirectCountdown !== null && redirectCountdown > 0 && (
+              <div className="mb-4 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-between gap-2 text-xs text-emerald-300">
+                <span className="flex items-center gap-2 font-semibold">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Redirecting back to {completedOrder.targetWebsiteName} in {redirectCountdown}s...</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setRedirectCountdown(null)}
+                  className="text-[11px] text-gray-300 hover:text-white underline"
+                >
+                  Stay on receipt
+                </button>
+              </div>
+            )}
+
             {/* Action Buttons */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               {returnRedirectUrl && !isPendingUpi && (
@@ -934,68 +997,118 @@ export default function CheckoutPage() {
               onSubmit={handlePayNow}
               className="rounded-2xl bg-[#141420] border border-white/10 p-5 sm:p-7 shadow-2xl space-y-6"
             >
-              {/* Step 1: Customer Billing Info */}
-              <div>
-                <h2 className="text-base font-bold text-white mb-1 flex items-center gap-2">
-                  <span className="w-6 h-6 rounded-full bg-[#6A00FF] text-white text-xs font-extrabold flex items-center justify-center">
-                    1
-                  </span>
-                  <span>{contextMeta.isMemberFee ? 'Member & Receipt Details' : 'Customer & Access Delivery Details'}</span>
-                </h2>
-                <p className="text-[11px] text-gray-400 mb-4">
-                  Your digital receipt and instant RepSetu activation are tied to these coordinates.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-300 mb-1">Full Name *</label>
-                    <input
-                      type="text"
-                      required
-                      value={customer.name}
-                      onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-                      placeholder="e.g. Amit Kumar"
-                      className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
-                    />
+              {/* Step 1: Customer Billing Info (Auto-Fetched Compact Mode vs Full Form) */}
+              {isAutoFetched && !editingCustomer ? (
+                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+                      <span className="text-xs sm:text-sm font-bold text-white">
+                        Details Auto-Fetched from {selectedProduct.targetWebsiteName}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setEditingCustomer(true)}
+                      className="text-[11px] font-semibold text-[#b992ff] hover:text-white underline flex-shrink-0"
+                    >
+                      Edit
+                    </button>
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-300 mb-1">Phone / WhatsApp *</label>
-                    <input
-                      type="tel"
-                      required
-                      value={customer.phone}
-                      onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                      placeholder="+91 98765 43210"
-                      className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-300 mb-1">Account Email *</label>
-                    <input
-                      type="email"
-                      required
-                      value={customer.email}
-                      onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-                      placeholder="you@company.com"
-                      className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
-                    />
-                  </div>
-                  {!contextMeta.isMemberFee && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs pt-1 border-t border-white/10">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Company GSTIN <span className="text-gray-500">(Optional)</span>
-                      </label>
+                      <span className="text-[10px] text-gray-400 block">Name</span>
+                      <strong className="text-white">{customer.name}</strong>
+                    </div>
+                    <div>
+                      <span className="text-[10px] text-gray-400 block">Phone / WhatsApp</span>
+                      <strong className="text-gray-200 font-mono">{customer.phone || '—'}</strong>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-gray-400 block">Email</span>
+                      <strong className="text-gray-200 truncate block">{customer.email || 'Phone-verified account'}</strong>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-emerald-300/90">
+                    Ready for 1-click payment — just choose Razorpay, PayU, or UPI below and tap Pay.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <h2 className="text-base font-bold text-white flex items-center gap-2">
+                      <span className="w-6 h-6 rounded-full bg-[#6A00FF] text-white text-xs font-extrabold flex items-center justify-center">
+                        1
+                      </span>
+                      <span>{contextMeta.isMemberFee ? 'Member & Receipt Details' : 'Customer & Access Delivery Details'}</span>
+                    </h2>
+                    {isAutoFetched && (
+                      <button
+                        type="button"
+                        onClick={() => setEditingCustomer(false)}
+                        className="text-xs text-emerald-400 hover:underline font-semibold"
+                      >
+                        Done
+                      </button>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-gray-400 mb-4">
+                    Your digital receipt and instant RepSetu activation are tied to these coordinates.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-300 mb-1">Full Name *</label>
                       <input
                         type="text"
-                        value={customer.gstin}
-                        onChange={(e) => setCustomer({ ...customer, gstin: e.target.value.toUpperCase() })}
-                        placeholder="For GST Input Credit"
-                        className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
+                        required
+                        value={customer.name}
+                        onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                        placeholder="e.g. Amit Kumar"
+                        className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
                       />
                     </div>
-                  )}
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-300 mb-1">Phone / WhatsApp *</label>
+                      <input
+                        type="tel"
+                        required
+                        value={customer.phone}
+                        onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                        placeholder="+91 98765 43210"
+                        className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-300 mb-1">
+                        Account Email {contextMeta.isMemberFee ? <span className="text-gray-500">(Optional)</span> : '*'}
+                      </label>
+                      <input
+                        type="email"
+                        required={!contextMeta.isMemberFee}
+                        value={customer.email}
+                        onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
+                        placeholder="you@company.com"
+                        className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
+                      />
+                    </div>
+                    {!contextMeta.isMemberFee && (
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-300 mb-1">
+                          Company GSTIN <span className="text-gray-500">(Optional)</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={customer.gstin}
+                          onChange={(e) => setCustomer({ ...customer, gstin: e.target.value.toUpperCase() })}
+                          placeholder="For GST Input Credit"
+                          className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
+                        />
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Step 2: Payment Gateway Selection */}
               {gateways && (
