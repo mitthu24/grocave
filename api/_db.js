@@ -352,6 +352,10 @@ export async function ensureSchema() {
           created_at TIMESTAMPTZ DEFAULT NOW(),
           expires_at TIMESTAMPTZ DEFAULT (NOW() + INTERVAL '24 hours')
         );
+
+        ALTER TABLE grocave_products ADD COLUMN IF NOT EXISTS upi_id TEXT DEFAULT '';
+        ALTER TABLE grocave_products ADD COLUMN IF NOT EXISTS upi_merchant_name TEXT DEFAULT '';
+        ALTER TABLE grocave_orders ADD COLUMN IF NOT EXISTS failure_reason TEXT DEFAULT '';
       `);
 
       // Seed initial Superadmin if empty
@@ -462,6 +466,8 @@ export function mapProductRow(r) {
     returnUrl: r.return_url || '',
     planCode: r.plan_code || '',
     webhookSecret: r.webhook_secret || '',
+    upiId: r.upi_id || '',
+    upiMerchantName: r.upi_merchant_name || '',
     createdAt: r.created_at,
     updatedAt: r.updated_at
   };
@@ -499,6 +505,7 @@ export function mapOrderRow(r) {
     gatewayPaymentId: r.gateway_payment_id || '',
     utrNumber: r.utr_number || '',
     status: r.status || 'paid',
+    failureReason: r.failure_reason || '',
     accessToken: r.access_token || '',
     webhookStatus: r.webhook_status || 'queued',
     webhookLogs: Array.isArray(r.webhook_logs) ? r.webhook_logs : [],

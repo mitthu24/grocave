@@ -61,8 +61,13 @@ export default async function handler(req, res) {
         .slice(0, 8);
       const accessToken = b.accessToken || `GCV-ACC-${planPrefix}-${tokenSuffix}`;
       const paymentType = b.paymentType || 'product_purchase';
+      const status = b.status || 'paid';
       const settlementStatus =
-        paymentType === 'member_fee' ? 'pending_payout' : b.settlementStatus || 'not_applicable';
+        status === 'failed'
+          ? 'not_applicable'
+          : paymentType === 'member_fee'
+          ? 'pending_payout'
+          : b.settlementStatus || 'not_applicable';
 
       // Pull webhookSecret from product record if not passed
       let webhookSecret = b.webhookSecret || '';
@@ -74,7 +79,6 @@ export default async function handler(req, res) {
         webhookSecret = prodRows[0]?.webhook_secret || '';
       }
 
-      const status = b.status || 'paid';
       const { rows } = await db.query(
         `INSERT INTO grocave_orders (
           id, invoice_no, product_id, product_slug, product_name, plan_code, payment_type,
@@ -82,10 +86,10 @@ export default async function handler(req, res) {
           gym_id, gym_name, gym_owner_email, external_user_id, external_reference_id,
           settlement_status, customer_name, customer_email, customer_phone, customer_gstin,
           base_amount, gst_amount, total_amount, currency, gateway, gateway_payment_id,
-          utr_number, status, access_token, webhook_status, webhook_logs, paid_at
+          utr_number, status, failure_reason, access_token, webhook_status, webhook_logs, paid_at
         ) VALUES (
           $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,
-          $23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33::jsonb,$34
+          $23,$24,$25,$26,$27,$28,$29,$30,$31,$32,$33,$34::jsonb,$35
         ) RETURNING *`,
         [
           orderId,
@@ -118,6 +122,7 @@ export default async function handler(req, res) {
           b.gatewayPaymentId || '',
           b.utrNumber || '',
           status,
+          String(b.failureReason || ''),
           accessToken,
           b.webhookUrl ? 'queued' : 'not_configured',
           JSON.stringify(Array.isArray(b.webhookLogs) ? b.webhookLogs : []),
@@ -125,11 +130,13 @@ export default async function handler(req, res) {
         ]
       );
 
-      // If created from a checkout session, mark session as completed
+      // If created from a checkout session, mark session status accordingly
       if (b.sessionId) {
+        const sessStatus =
+          status === 'paid' ? 'completed' : status === 'failed' ? 'failed' : 'pending_verification';
         await db.query(
           `UPDATE grocave_checkout_sessions SET status = $2, order_id = $3 WHERE id = $1`,
-          [b.sessionId, status === 'paid' ? 'completed' : 'pending_verification', orderId]
+          [b.sessionId, sessStatus, orderId]
         );
       }
 

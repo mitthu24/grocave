@@ -38,6 +38,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
 
   const paidOrders = orders.filter((o) => o.status === 'paid');
   const pendingOrders = orders.filter((o) => o.status === 'pending_verification');
+  const failedOrders = orders.filter((o) => o.status === 'failed');
   const totalRevenue = paidOrders.reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
   const pendingGymPayouts = paidOrders
     .filter((o) => o.paymentType === 'member_fee' && o.settlementStatus !== 'settled')
@@ -45,6 +46,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
 
   const filteredOrders = orders.filter((o) => {
     if (orderTypeFilter === 'all') return true;
+    if (orderTypeFilter === 'failed') return o.status === 'failed';
     return o.paymentType === orderTypeFilter;
   });
 
@@ -254,6 +256,10 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
               {
                 id: 'member_fee',
                 label: `Gym Member Fees (${orders.filter((o) => o.paymentType === 'member_fee').length})`
+              },
+              {
+                id: 'failed',
+                label: `Failed Payments (${failedOrders.length})`
               }
             ].map((f) => (
               <button
@@ -303,15 +309,26 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               order.status === 'paid'
                                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                : order.status === 'failed'
+                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                                 : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                             }`}
                           >
-                            {order.status === 'paid' ? 'Paid' : 'Pending UPI Verification'}
+                            {order.status === 'paid'
+                              ? 'Paid'
+                              : order.status === 'failed'
+                              ? 'Payment Failed'
+                              : 'Pending UPI Verification'}
                           </span>
                         </div>
                         <div className="text-[11px] text-gray-400 font-mono mt-0.5">
                           {order.id} • {order.invoiceNo} • {new Date(order.createdAt).toLocaleString()}
                         </div>
+                        {order.status === 'failed' && order.failureReason && (
+                          <div className="text-[11px] text-rose-300 mt-1">
+                            Failure Reason: <strong>{order.failureReason}</strong>
+                          </div>
+                        )}
                       </div>
 
                       <div className="text-left sm:text-right">

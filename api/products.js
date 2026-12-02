@@ -74,9 +74,9 @@ export default async function handler(req, res) {
           payment_type, allow_dynamic_amount, tags, price, original_price,
           billing_cycle, gst_rate, show_on_website, accept_payments,
           target_website_name, target_website_url, webhook_url, return_url,
-          plan_code, webhook_secret
+          plan_code, webhook_secret, upi_id, upi_merchant_name
         ) VALUES (
-          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23
+          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25
         ) RETURNING *`,
         [
           newId,
@@ -101,7 +101,9 @@ export default async function handler(req, res) {
           String(body.webhookUrl || '').trim(),
           String(body.returnUrl || '').trim(),
           String(body.planCode || finalSlug.replace(/-/g, '_')).trim(),
-          secret
+          secret,
+          String(body.upiId || '').trim(),
+          String(body.upiMerchantName || '').trim()
         ]
       );
 
@@ -162,6 +164,8 @@ export default async function handler(req, res) {
           webhook_url = $20,
           return_url = $21,
           plan_code = $22,
+          upi_id = $23,
+          upi_merchant_name = $24,
           updated_at = NOW()
         WHERE id = $1
         RETURNING *`,
@@ -187,7 +191,9 @@ export default async function handler(req, res) {
           body.targetWebsiteUrl !== undefined ? String(body.targetWebsiteUrl).trim() : cur.targetWebsiteUrl,
           body.webhookUrl !== undefined ? String(body.webhookUrl).trim() : cur.webhookUrl,
           body.returnUrl !== undefined ? String(body.returnUrl).trim() : cur.returnUrl,
-          body.planCode !== undefined ? String(body.planCode).trim() : cur.planCode
+          body.planCode !== undefined ? String(body.planCode).trim() : cur.planCode,
+          body.upiId !== undefined ? String(body.upiId).trim() : cur.upiId,
+          body.upiMerchantName !== undefined ? String(body.upiMerchantName).trim() : cur.upiMerchantName
         ]
       );
 

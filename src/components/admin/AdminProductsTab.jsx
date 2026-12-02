@@ -21,7 +21,8 @@ import {
   Code2,
   X,
   IndianRupee,
-  ShieldCheck
+  ShieldCheck,
+  QrCode
 } from 'lucide-react';
 
 const EMPTY_FORM = {
@@ -43,7 +44,9 @@ const EMPTY_FORM = {
   targetWebsiteUrl: 'https://',
   webhookUrl: 'https://',
   returnUrl: 'https://',
-  planCode: ''
+  planCode: '',
+  upiId: '',
+  upiMerchantName: ''
 };
 
 export default function AdminProductsTab({ products, onRefresh }) {
@@ -80,7 +83,9 @@ export default function AdminProductsTab({ products, onRefresh }) {
       targetWebsiteUrl: product.targetWebsiteUrl || '',
       webhookUrl: product.webhookUrl || '',
       returnUrl: product.returnUrl || '',
-      planCode: product.planCode || ''
+      planCode: product.planCode || '',
+      upiId: product.upiId || '',
+      upiMerchantName: product.upiMerchantName || ''
     });
     setShowModal(true);
   };
@@ -218,6 +223,17 @@ export default function AdminProductsTab({ products, onRefresh }) {
                       {product.planCode || product.slug}
                     </code>
                   </div>
+                  {product.upiId && (
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-gray-400 flex items-center gap-1.5">
+                        <QrCode className="w-3.5 h-3.5 text-emerald-400" />
+                        <span>Product UPI ID:</span>
+                      </span>
+                      <code className="text-[11px] font-mono text-emerald-300 truncate max-w-[200px]">
+                        {product.upiId}
+                      </code>
+                    </div>
+                  )}
                 </div>
 
                 {/* Direct Payment Link Copy Box */}
@@ -516,6 +532,46 @@ export default function AdminProductsTab({ products, onRefresh }) {
                     placeholder="https://repsetu.online/activate"
                     className="w-full px-3 py-2 bg-black/30 border border-white/10 rounded-xl text-white font-mono focus:outline-none focus:border-[#6A00FF]"
                   />
+                </div>
+              </div>
+
+              {/* Direct UPI Receiving Account (Per-Product Override) */}
+              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
+                <div className="font-bold text-white flex items-center justify-between gap-2 flex-wrap">
+                  <span className="flex items-center gap-2">
+                    <QrCode className="w-4 h-4 text-emerald-400" />
+                    <span>Direct UPI Receiving Account (QR & UPI Apps)</span>
+                  </span>
+                  <span className="text-[10px] text-emerald-300 font-normal">
+                    Leave blank to use Global Grocave UPI ID
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-semibold text-gray-300 mb-1">
+                      Receive Payment UPI ID (VPA)
+                    </label>
+                    <input
+                      type="text"
+                      value={form.upiId}
+                      onChange={(e) => setForm({ ...form, upiId: e.target.value })}
+                      placeholder="e.g. 7371005525@ybl or grocave@icici"
+                      className="w-full px-3 py-2 bg-black/30 border border-white/10 rounded-xl text-white font-mono focus:outline-none focus:border-emerald-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-semibold text-gray-300 mb-1">
+                      UPI Receiver / Merchant Name
+                    </label>
+                    <input
+                      type="text"
+                      value={form.upiMerchantName}
+                      onChange={(e) => setForm({ ...form, upiMerchantName: e.target.value })}
+                      placeholder="e.g. GROCAVE or RepSetu"
+                      className="w-full px-3 py-2 bg-black/30 border border-white/10 rounded-xl text-white focus:outline-none focus:border-emerald-400"
+                    />
+                  </div>
                 </div>
               </div>
 

@@ -32,7 +32,10 @@ import {
   IndianRupee,
   Building,
   KeyRound,
-  Dumbbell
+  Dumbbell,
+  XCircle,
+  RotateCcw,
+  MessageSquare
 } from 'lucide-react';
 
 function loadExternalScript(src) {
@@ -97,6 +100,7 @@ export default function CheckoutPage() {
   const [processing, setProcessing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [completedOrder, setCompletedOrder] = useState(null);
+  const [failedOrder, setFailedOrder] = useState(null);
   const [webhookResult, setWebhookResult] = useState(null);
   const [showPayload, setShowPayload] = useState(false);
   const [redirectCountdown, setRedirectCountdown] = useState(null);
@@ -158,8 +162,43 @@ export default function CheckoutPage() {
       // Handle PayU India hosted checkout return callback (?payu_status=success|failed&txnid=...)
       const payuStatus = searchParams.get('payu_status');
       const payuTxnId = searchParams.get('txnid');
-      if (payuStatus === 'failed') {
-        setErrorMsg('PayU payment was cancelled or failed. Please retry or choose another payment method.');
+      if (payuStatus === 'failed' && productObj) {
+        const savedCtxRaw = payuTxnId ? sessionStorage.getItem(`grocave_payu_pending_${payuTxnId}`) : null;
+        if (payuTxnId && savedCtxRaw) sessionStorage.removeItem(`grocave_payu_pending_${payuTxnId}`);
+        const ctx = savedCtxRaw ? JSON.parse(savedCtxRaw) : null;
+        const reason = searchParams.get('error_Message') || searchParams.get('reason') || 'PayU transaction was declined or cancelled by the bank.';
+        const failOrd = await createOrderLive({
+          sessionId: ctx?.sessionId || '',
+          productId: productObj.id,
+          productSlug: productObj.slug,
+          productName: ctx?.displayTitle || productObj.name,
+          planCode: ctx?.planCode || productObj.planCode,
+          paymentType: ctx?.paymentType || productObj.paymentType || 'product_purchase',
+          targetWebsiteName: productObj.targetWebsiteName,
+          targetWebsiteUrl: productObj.targetWebsiteUrl,
+          webhookUrl: ctx?.webhookUrl || productObj.webhookUrl,
+          returnUrl: ctx?.returnUrl || productObj.returnUrl,
+          gymId: ctx?.gymId || '',
+          gymName: ctx?.gymName || '',
+          gymOwnerEmail: ctx?.gymOwnerEmail || '',
+          externalUserId: ctx?.customer?.externalUserId || '',
+          externalReferenceId: ctx?.externalReferenceId || '',
+          customerName: ctx?.customer?.name || 'Customer',
+          customerEmail: ctx?.customer?.email || '',
+          customerPhone: ctx?.customer?.phone || '',
+          baseAmount: ctx?.pricing?.base || productObj.price,
+          gstAmount: ctx?.pricing?.gst || 0,
+          totalAmount: ctx?.pricing?.total || productObj.price,
+          gateway: 'payu',
+          gatewayPaymentId: payuTxnId || `PAYU_FAIL_${Date.now()}`,
+          status: 'failed',
+          failureReason: reason
+        });
+        await dispatchProvisioningWebhook(failOrd, productObj);
+        if (active) {
+          setFailedOrder(failOrd);
+          setErrorMsg(reason);
+        }
       } else if (payuStatus === 'success' && payuTxnId && productObj) {
         const savedCtxRaw = sessionStorage.getItem(`grocave_payu_pending_${payuTxnId}`);
         if (savedCtxRaw) {
@@ -290,15 +329,33 @@ export default function CheckoutPage() {
     return { base, gst, total, gstRate };
   }, [selectedProduct, sessionData, searchParams, contextMeta.isMemberFee]);
 
+  const activeUpiId = useMemo(() => {
+    const queryUpi = searchParams.get('upi_id') || '';
+    return (
+      queryUpi.trim() ||
+      (selectedProduct?.upiId || '').trim() ||
+      (gateways?.upi_direct?.upiId || '').trim() ||
+      '7371005525@ybl'
+    );
+  }, [searchParams, selectedProduct, gateways]);
+
+  const activeUpiName = useMemo(() => {
+    const queryUpiName = searchParams.get('upi_name') || '';
+    return (
+      queryUpiName.trim() ||
+      (selectedProduct?.upiMerchantName || '').trim() ||
+      (gateways?.upi_direct?.merchantName || '').trim() ||
+      'GROCAVE'
+    );
+  }, [searchParams, selectedProduct, gateways]);
+
   const upiDeepLink = useMemo(() => {
-    if (!gateways?.upi_direct || !selectedProduct) return '';
-    const vpa = gateways.upi_direct.upiId || '7371005525@ybl';
-    const pn = gateways.upi_direct.merchantName || 'GROCAVE';
+    if (!selectedProduct) return '';
     const tn = contextMeta.gymName
       ? `${contextMeta.displayTitle} - ${contextMeta.gymName}`
       : `${contextMeta.displayTitle} (${contextMeta.planCode || 'License'})`;
-    return `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(pn)}&am=${pricing.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(tn)}`;
-  }, [gateways, selectedProduct, pricing.total, contextMeta]);
+    return `upi://pay?pa=${encodeURIComponent(activeUpiId)}&pn=${encodeURIComponent(activeUpiName)}&am=${pricing.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(tn)}`;
+  }, [activeUpiId, activeUpiName, selectedProduct, pricing.total, contextMeta]);
 
   const isAutoFetched = Boolean(
     customer.name.trim() &&
@@ -347,6 +404,42 @@ export default function CheckoutPage() {
       return 'Please enter a valid 10-digit phone or WhatsApp number.';
     }
     return '';
+  };
+
+  const recordFailedPayment = async ({ gateway, failureReason, gatewayPaymentId = '' }) => {
+    const failOrd = await createOrderLive({
+      sessionId,
+      productId: selectedProduct?.id || '',
+      productSlug: selectedProduct?.slug || productId || '',
+      productName: contextMeta.displayTitle,
+      planCode: contextMeta.planCode,
+      paymentType: contextMeta.paymentType,
+      targetWebsiteName: selectedProduct?.targetWebsiteName || 'RepSetu',
+      targetWebsiteUrl: selectedProduct?.targetWebsiteUrl || 'https://repsetu.online',
+      webhookUrl: contextMeta.webhookUrl,
+      returnUrl: contextMeta.returnUrl,
+      gymId: contextMeta.gymId,
+      gymName: contextMeta.gymName,
+      gymOwnerEmail: contextMeta.gymOwnerEmail,
+      externalUserId: customer.externalUserId.trim(),
+      externalReferenceId: contextMeta.externalReferenceId,
+      customerName: customer.name.trim() || 'Customer',
+      customerEmail: resolvedCustomerEmail,
+      customerPhone: customer.phone.trim(),
+      customerGstin: customer.gstin.trim(),
+      baseAmount: pricing.base,
+      gstAmount: pricing.gst,
+      totalAmount: pricing.total,
+      gateway,
+      gatewayPaymentId: gatewayPaymentId || `FAIL_${Date.now().toString(36).toUpperCase()}`,
+      status: 'failed',
+      failureReason: failureReason || 'Payment failed or was declined by the payment provider.'
+    });
+
+    await dispatchProvisioningWebhook(failOrd, selectedProduct);
+    setFailedOrder(failOrd);
+    setErrorMsg(failOrd.failureReason);
+    setProcessing(false);
   };
 
   const finalizeSuccessfulPayment = async ({ gateway, gatewayPaymentId, utrNumber = '', status = 'paid' }) => {
@@ -494,8 +587,11 @@ export default function CheckoutPage() {
                   if (vRes.ok) {
                     const vData = await vRes.json();
                     if (vData.verified === false) {
-                      setErrorMsg('Razorpay signature verification failed. Please contact Grocave support.');
-                      setProcessing(false);
+                      await recordFailedPayment({
+                        gateway: 'razorpay',
+                        gatewayPaymentId: response.razorpay_payment_id,
+                        failureReason: 'Payment signature verification failed. Please retry or contact GROCAVE support.'
+                      });
                       return;
                     }
                   }
@@ -510,14 +606,23 @@ export default function CheckoutPage() {
               });
             },
             modal: {
-              ondismiss: () => setProcessing(false)
+              ondismiss: () => {
+                setProcessing(false);
+                setErrorMsg('Payment window was closed before completing payment. You can retry anytime below.');
+              }
             }
           };
 
           const rzpInstance = new window.Razorpay(options);
-          rzpInstance.on('payment.failed', (resp) => {
-            setErrorMsg(resp.error?.description || 'Razorpay payment failed. Please try again.');
-            setProcessing(false);
+          rzpInstance.on('payment.failed', async (resp) => {
+            await recordFailedPayment({
+              gateway: 'razorpay',
+              gatewayPaymentId: resp.error?.metadata?.payment_id || '',
+              failureReason:
+                resp.error?.description ||
+                resp.error?.reason ||
+                'Razorpay transaction failed or was declined by your bank.'
+            });
           });
           rzpInstance.open();
           return;
@@ -647,14 +752,16 @@ export default function CheckoutPage() {
         return;
       }
     } catch (err) {
-      setErrorMsg(err?.message || 'Payment could not be initiated. Please retry.');
-      setProcessing(false);
+      await recordFailedPayment({
+        gateway: selectedGateway,
+        failureReason: err?.message || 'Payment could not be processed due to a gateway error.'
+      });
     }
   };
 
   const handleCopyUpiId = () => {
-    if (!gateways?.upi_direct?.upiId) return;
-    navigator.clipboard.writeText(gateways.upi_direct.upiId);
+    if (!activeUpiId) return;
+    navigator.clipboard.writeText(activeUpiId);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
   };
@@ -687,6 +794,112 @@ export default function CheckoutPage() {
             <ArrowLeft className="w-4 h-4" />
             <span>Browse Grocave Products</span>
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  // ================= PAYMENT FAILED / CANCELLED HANDLER VIEW =================
+  if (failedOrder) {
+    const failedReturnUrl = buildSubsidiaryReturnUrl(failedOrder);
+    return (
+      <div className="min-h-screen bg-[#0B0B0F] pt-24 pb-24 px-4">
+        <div className="max-w-xl mx-auto animate-fadeIn">
+          <div className="rounded-2xl bg-[#141420] border border-rose-500/30 p-6 sm:p-8 shadow-2xl">
+            <div className="text-center pb-6 border-b border-white/10">
+              <div className="w-16 h-16 rounded-2xl mx-auto mb-4 bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center">
+                <XCircle className="w-8 h-8" />
+              </div>
+
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30 text-rose-300 text-[10px] font-mono font-bold uppercase mb-3">
+                PAYMENT FAILED • NO ACCESS CHARGED
+              </span>
+
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
+                Payment Could Not Be Completed
+              </h1>
+              <p className="text-xs sm:text-sm text-rose-200/90 mt-2 max-w-md mx-auto">
+                {failedOrder.failureReason || 'Your bank or payment provider declined this transaction.'}
+              </p>
+            </div>
+
+            {/* Failed Attempt Reference */}
+            <div className="my-5 p-4 rounded-xl bg-black/30 border border-white/10 space-y-2 text-xs">
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-400">Attempt Reference:</span>
+                <strong className="text-white font-mono select-all">{failedOrder.id}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-400">Product / Fee:</span>
+                <strong className="text-white text-right">{failedOrder.productName}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-400">Gateway Used:</span>
+                <strong className="text-gray-300 uppercase font-mono">{failedOrder.gateway}</strong>
+              </div>
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-400">Attempted Amount:</span>
+                <strong className="text-rose-300 font-mono">₹{Number(failedOrder.totalAmount).toLocaleString('en-IN')}</strong>
+              </div>
+            </div>
+
+            <div className="mb-6 p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200 leading-relaxed">
+              <strong>Money debited by mistake?</strong> Any failed transaction debited by your bank is automatically reversed within 3–5 business days. You can also share Reference <code className="font-mono text-white">{failedOrder.id}</code> on WhatsApp for priority verification.
+            </div>
+
+            <div className="flex flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setFailedOrder(null);
+                  setErrorMsg('');
+                }}
+                className="w-full py-3 px-5 rounded-xl bg-gradient-to-r from-[#6A00FF] to-[#8B3DFF] hover:from-[#5C00E6] hover:to-[#7A2CE6] text-white font-bold text-xs sm:text-sm shadow-lg shadow-[#6A00FF]/30 flex items-center justify-center gap-2"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Retry Payment Now</span>
+              </button>
+
+              {gateways?.upi_direct?.enabled && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFailedOrder(null);
+                    setErrorMsg('');
+                    setSelectedGateway('upi_direct');
+                  }}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 font-bold text-xs flex items-center justify-center gap-2"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span>Try Direct UPI / QR ({activeUpiId})</span>
+                </button>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                {failedReturnUrl && (
+                  <a
+                    href={failedReturnUrl}
+                    className="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 font-semibold text-xs flex items-center justify-center gap-1.5"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Return to {failedOrder.targetWebsiteName}</span>
+                  </a>
+                )}
+
+                <a
+                  href={`https://wa.me/917371005525?text=${encodeURIComponent(
+                    `Hello Grocave Support, my payment attempt ${failedOrder.id} for ${failedOrder.productName} (₹${failedOrder.totalAmount}) failed. Reason: ${failedOrder.failureReason}`
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 font-semibold text-xs flex items-center justify-center gap-1.5"
+                >
+                  <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>WhatsApp Support</span>
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     );
@@ -1241,11 +1454,12 @@ export default function CheckoutPage() {
                             Scan with GPay, PhonePe, Paytm or BHIM
                           </div>
                           <div className="text-[11px] text-gray-400">
-                            Exact Amount: <strong className="text-emerald-400 font-mono">₹{pricing.total.toLocaleString('en-IN')}</strong>
+                            Paying to <strong className="text-white">{activeUpiName}</strong> • Amount:{' '}
+                            <strong className="text-emerald-400 font-mono">₹{pricing.total.toLocaleString('en-IN')}</strong>
                           </div>
                           <div className="flex items-center justify-center sm:justify-start gap-2">
                             <code className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs text-[#b992ff] font-mono truncate">
-                              {gateways.upi_direct.upiId}
+                              {activeUpiId}
                             </code>
                             <button
                               type="button"
@@ -1323,6 +1537,31 @@ export default function CheckoutPage() {
                     </>
                   )}
                 </button>
+
+                {/* Sandbox Failure Test Button (only visible in Sandbox/Test mode without live keys) */}
+                {((selectedGateway === 'razorpay' && !gateways?.razorpay?.keyId) ||
+                  (selectedGateway === 'payu' && !gateways?.payu?.merchantKey) ||
+                  selectedGateway === 'other_upi') && (
+                  <button
+                    type="button"
+                    disabled={processing}
+                    onClick={async () => {
+                      const vErr = validateCustomer();
+                      if (vErr) {
+                        setErrorMsg(vErr);
+                        return;
+                      }
+                      setProcessing(true);
+                      await recordFailedPayment({
+                        gateway: selectedGateway,
+                        failureReason: 'Simulated bank decline (Sandbox Failure Test).'
+                      });
+                    }}
+                    className="w-full py-2 px-4 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-[11px] font-semibold transition-colors"
+                  >
+                    Simulate Payment Failure (Sandbox Test)
+                  </button>
+                )}
 
                 <p className="text-[11px] text-center text-gray-500">
                   By completing payment, you agree to GROCAVE's{' '}

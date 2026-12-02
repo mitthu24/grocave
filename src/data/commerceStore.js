@@ -363,6 +363,8 @@ export async function createProductLive(productInput) {
     returnUrl: (productInput.returnUrl || '').trim(),
     planCode: (productInput.planCode || finalSlug.replace(/-/g, '_')).trim(),
     webhookSecret: productInput.webhookSecret || generateSecret('whsec'),
+    upiId: (productInput.upiId || '').trim(),
+    upiMerchantName: (productInput.upiMerchantName || '').trim(),
     createdAt: new Date().toISOString()
   };
 
@@ -576,6 +578,7 @@ export async function createOrderLive(orderInput) {
     gatewayPaymentId: orderInput.gatewayPaymentId || '',
     utrNumber: orderInput.utrNumber || '',
     status: orderInput.status || 'paid',
+    failureReason: orderInput.failureReason || '',
     accessToken: `GCV-ACC-${planPrefix}-${tokenSuffix}`,
     webhookStatus: orderInput.webhookUrl ? 'queued' : 'not_configured',
     webhookLogs: [],
@@ -622,8 +625,9 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
   const webhookUrl = order.webhookUrl || productOverride?.webhookUrl || '';
   const webhookSecret = order.webhookSecret || productOverride?.webhookSecret || '';
 
+  const isFailed = order.status === 'failed';
   const payload = {
-    event: 'payment.succeeded',
+    event: isFailed ? 'payment.failed' : 'payment.succeeded',
     motherCompany: 'GROCAVE',
     motherCompanyGstin: '10BHSPM4951N1ZU',
     orderId: order.id,
@@ -632,7 +636,10 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
     paymentType: order.paymentType || 'product_purchase',
     gateway: order.gateway,
     gatewayPaymentId: order.gatewayPaymentId || order.utrNumber || order.id,
-    amountPaidInr: order.totalAmount,
+    status: order.status || 'paid',
+    failureReason: isFailed ? order.failureReason || 'Payment failed or declined' : null,
+    amountPaidInr: isFailed ? 0 : order.totalAmount,
+    attemptedAmountInr: order.totalAmount,
     baseAmountInr: order.baseAmount,
     gstAmountInr: order.gstAmount,
     currency: 'INR',
@@ -648,7 +655,7 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
           gymName: order.gymName || null,
           gymOwnerEmail: order.gymOwnerEmail || null,
           externalReferenceId: order.externalReferenceId || null,
-          settlementStatus: order.settlementStatus || 'pending_payout'
+          settlementStatus: isFailed ? 'not_applicable' : order.settlementStatus || 'pending_payout'
         }
       : null,
     customer: {
@@ -659,9 +666,9 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
       externalUserId: order.externalUserId || null
     },
     accessGrant: {
-      granted: true,
-      autoActivate: true,
-      accessToken: order.accessToken,
+      granted: !isFailed,
+      autoActivate: !isFailed,
+      accessToken: isFailed ? null : order.accessToken,
       targetWebsite: order.targetWebsiteUrl,
       issuedAt: new Date().toISOString()
     }
@@ -739,7 +746,11 @@ export function buildSubsidiaryReturnUrl(order) {
     url.searchParams.set('payment_mode', 'online');
     url.searchParams.set('payment_type', order.paymentType || 'product_purchase');
     url.searchParams.set('plan', order.planCode || '');
-    url.searchParams.set('access_token', order.accessToken);
+    if (order.status === 'failed') {
+      url.searchParams.set('reason', order.failureReason || 'Payment failed');
+    } else {
+      url.searchParams.set('access_token', order.accessToken);
+    }
     url.searchParams.set('amount', String(order.totalAmount || 0));
     if (order.customerEmail) url.searchParams.set('email', order.customerEmail);
     if (order.externalUserId) url.searchParams.set('user_id', order.externalUserId);
