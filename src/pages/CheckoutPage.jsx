@@ -2,10 +2,11 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { COMPANY_INFO } from '../data/companyData';
 import {
-  getProducts,
-  getProductByIdOrSlug,
-  getGatewayConfig,
-  createOrder,
+  fetchProductsLive,
+  fetchProductLive,
+  fetchGatewaysLive,
+  fetchCheckoutSessionLive,
+  createOrderLive,
   dispatchProvisioningWebhook,
   buildSubsidiaryReturnUrl
 } from '../data/commerceStore';
@@ -30,8 +31,8 @@ import {
   Loader2,
   IndianRupee,
   Building,
-  Sparkles,
-  KeyRound
+  KeyRound,
+  Dumbbell
 } from 'lucide-react';
 
 function loadExternalScript(src) {
@@ -54,21 +55,34 @@ export default function CheckoutPage() {
   const { productId } = useParams();
   const [searchParams] = useSearchParams();
 
+  const [loadingData, setLoadingData] = useState(true);
+  const [dbSynced, setDbSynced] = useState(false);
   const [allProducts, setAllProducts] = useState([]);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [sessionData, setSessionData] = useState(null);
   const [gateways, setGateways] = useState(null);
   const [selectedGateway, setSelectedGateway] = useState('razorpay');
 
-  // Customer Billing Details (auto-prefilled if coming from another website via URL query params)
+  // RepSetu / Multi-website query parameters
+  const sessionId = searchParams.get('session') || '';
+  const queryPaymentType = searchParams.get('payment_type') || '';
+  const queryGymId = searchParams.get('gym_id') || '';
+  const queryGymName = searchParams.get('gym_name') || '';
+  const queryGymOwnerEmail = searchParams.get('gym_owner_email') || '';
+  const queryRefId = searchParams.get('ref_id') || searchParams.get('invoice_id') || '';
+  const queryPlan = searchParams.get('plan') || searchParams.get('plan_code') || '';
+  const queryTitle = searchParams.get('title') || '';
+  const queryReturnUrl = searchParams.get('return_url') || '';
+  const queryWebhookUrl = searchParams.get('webhook_url') || '';
+
+  // Customer Billing Details (auto-prefilled if coming from RepSetu or another website)
   const [customer, setCustomer] = useState({
     name: searchParams.get('name') || searchParams.get('customer_name') || '',
     email: searchParams.get('email') || searchParams.get('customer_email') || '',
     phone: searchParams.get('phone') || searchParams.get('customer_phone') || '',
     gstin: searchParams.get('gstin') || '',
-    externalUserId: searchParams.get('user_id') || searchParams.get('external_user_id') || ''
+    externalUserId: searchParams.get('user_id') || searchParams.get('member_id') || searchParams.get('external_user_id') || ''
   });
-
-  const customReturnUrl = searchParams.get('return_url') || '';
 
   // Direct UPI states
   const [upiUtr, setUpiUtr] = useState('');
@@ -81,89 +95,208 @@ export default function CheckoutPage() {
   const [webhookResult, setWebhookResult] = useState(null);
   const [showPayload, setShowPayload] = useState(false);
 
+  // Load LIVE product price, checkout session, and gateway config from Railway PostgreSQL
   useEffect(() => {
-    const products = getProducts();
-    setAllProducts(products);
+    let active = true;
 
-    const found = productId ? getProductByIdOrSlug(productId) : products.find((p) => p.acceptPayments) || products[0];
-    setSelectedProduct(found || null);
+    async function loadLiveCheckout() {
+      setLoadingData(true);
 
-    const gw = getGatewayConfig();
-    setGateways(gw);
+      const [gwRes, sessionObj] = await Promise.all([
+        fetchGatewaysLive({ publicOnly: true }),
+        sessionId ? fetchCheckoutSessionLive(sessionId) : Promise.resolve(null)
+      ]);
 
-    // Pick first enabled gateway
-    if (gw.razorpay.enabled) setSelectedGateway('razorpay');
-    else if (gw.payu.enabled) setSelectedGateway('payu');
-    else if (gw.upi_direct.enabled) setSelectedGateway('upi_direct');
-    else if (gw.other_upi.enabled) setSelectedGateway('other_upi');
+      let productObj = null;
+      let productsList = [];
+      let isConnected = gwRes.dbConnected;
 
-    // Handle PayU India hosted checkout return redirect (?payu_status=success|failed&txnid=...)
-    const payuStatus = searchParams.get('payu_status');
-    const payuTxnId = searchParams.get('txnid');
-    if (payuStatus === 'failed') {
-      setErrorMsg('PayU payment was cancelled or failed. Please try again or choose another payment method.');
-    } else if (payuStatus === 'success' && payuTxnId && found) {
-      const savedCtxRaw = sessionStorage.getItem(`grocave_payu_pending_${payuTxnId}`);
-      if (savedCtxRaw) {
-        sessionStorage.removeItem(`grocave_payu_pending_${payuTxnId}`);
-        try {
-          const ctx = JSON.parse(savedCtxRaw);
-          setProcessing(true);
-          const order = createOrder({
-            productId: found.id,
-            productSlug: found.slug,
-            productName: found.name,
-            planCode: found.planCode,
-            targetWebsiteName: found.targetWebsiteName,
-            targetWebsiteUrl: found.targetWebsiteUrl,
-            webhookUrl: found.webhookUrl,
-            webhookSecret: found.webhookSecret,
-            returnUrl: ctx.returnUrl || found.returnUrl,
-            customerName: ctx.customer?.name || 'Customer',
-            customerEmail: ctx.customer?.email || '',
-            customerPhone: ctx.customer?.phone || '',
-            customerGstin: ctx.customer?.gstin || '',
-            externalUserId: ctx.customer?.externalUserId || '',
-            baseAmount: ctx.pricing?.base || found.price,
-            gstAmount: ctx.pricing?.gst || 0,
-            totalAmount: ctx.pricing?.total || found.price,
-            gateway: 'payu',
-            gatewayPaymentId: payuTxnId,
-            status: 'paid'
-          });
-          dispatchProvisioningWebhook(order, found).then((dispatchRes) => {
-            setCompletedOrder(dispatchRes.order || order);
-            setWebhookResult(dispatchRes);
-            setProcessing(false);
-          });
-        } catch {
-          setProcessing(false);
+      const lookupSlug = sessionObj?.productSlug || productId;
+      if (lookupSlug) {
+        const prodRes = await fetchProductLive(lookupSlug);
+        productObj = prodRes.product;
+        isConnected = isConnected || prodRes.dbConnected;
+      } else {
+        const listRes = await fetchProductsLive({ publicOnly: true });
+        productsList = listRes.products || [];
+        productObj = productsList.find((p) => p.acceptPayments) || productsList[0] || null;
+        isConnected = isConnected || listRes.dbConnected;
+      }
+
+      if (!active) return;
+
+      setDbSynced(isConnected);
+      setAllProducts(productsList);
+      setSelectedProduct(productObj);
+      setSessionData(sessionObj);
+      setGateways(gwRes.gateways);
+
+      if (sessionObj) {
+        setCustomer((prev) => ({
+          name: sessionObj.customerName || prev.name,
+          email: sessionObj.customerEmail || prev.email,
+          phone: sessionObj.customerPhone || prev.phone,
+          gstin: prev.gstin,
+          externalUserId: sessionObj.externalUserId || prev.externalUserId
+        }));
+      }
+
+      const gw = gwRes.gateways;
+      if (gw) {
+        if (gw.razorpay?.enabled) setSelectedGateway('razorpay');
+        else if (gw.payu?.enabled) setSelectedGateway('payu');
+        else if (gw.upi_direct?.enabled) setSelectedGateway('upi_direct');
+        else if (gw.other_upi?.enabled) setSelectedGateway('other_upi');
+      }
+
+      // Handle PayU India hosted checkout return callback (?payu_status=success|failed&txnid=...)
+      const payuStatus = searchParams.get('payu_status');
+      const payuTxnId = searchParams.get('txnid');
+      if (payuStatus === 'failed') {
+        setErrorMsg('PayU payment was cancelled or failed. Please retry or choose another payment method.');
+      } else if (payuStatus === 'success' && payuTxnId && productObj) {
+        const savedCtxRaw = sessionStorage.getItem(`grocave_payu_pending_${payuTxnId}`);
+        if (savedCtxRaw) {
+          sessionStorage.removeItem(`grocave_payu_pending_${payuTxnId}`);
+          try {
+            const ctx = JSON.parse(savedCtxRaw);
+            setProcessing(true);
+            const order = await createOrderLive({
+              sessionId: ctx.sessionId || '',
+              productId: productObj.id,
+              productSlug: productObj.slug,
+              productName: ctx.displayTitle || productObj.name,
+              planCode: ctx.planCode || productObj.planCode,
+              paymentType: ctx.paymentType || productObj.paymentType || 'product_purchase',
+              targetWebsiteName: productObj.targetWebsiteName,
+              targetWebsiteUrl: productObj.targetWebsiteUrl,
+              webhookUrl: ctx.webhookUrl || productObj.webhookUrl,
+              returnUrl: ctx.returnUrl || productObj.returnUrl,
+              gymId: ctx.gymId || '',
+              gymName: ctx.gymName || '',
+              gymOwnerEmail: ctx.gymOwnerEmail || '',
+              externalUserId: ctx.customer?.externalUserId || '',
+              externalReferenceId: ctx.externalReferenceId || '',
+              customerName: ctx.customer?.name || 'Customer',
+              customerEmail: ctx.customer?.email || '',
+              customerPhone: ctx.customer?.phone || '',
+              customerGstin: ctx.customer?.gstin || '',
+              baseAmount: ctx.pricing?.base || productObj.price,
+              gstAmount: ctx.pricing?.gst || 0,
+              totalAmount: ctx.pricing?.total || productObj.price,
+              gateway: 'payu',
+              gatewayPaymentId: payuTxnId,
+              status: 'paid'
+            });
+            const dispatchRes = await dispatchProvisioningWebhook(order, productObj);
+            if (active) {
+              setCompletedOrder(dispatchRes.order || order);
+              setWebhookResult(dispatchRes);
+              setProcessing(false);
+            }
+          } catch {
+            if (active) setProcessing(false);
+          }
         }
       }
+
+      setLoadingData(false);
     }
-  }, [productId, searchParams]);
+
+    loadLiveCheckout();
+    return () => {
+      active = false;
+    };
+  }, [productId, sessionId, searchParams]);
+
+  // Unified RepSetu / Multi-website Context
+  const contextMeta = useMemo(() => {
+    const paymentType =
+      sessionData?.paymentType ||
+      queryPaymentType ||
+      selectedProduct?.paymentType ||
+      'product_purchase';
+    const gymId = sessionData?.gymId || queryGymId || '';
+    const gymName = sessionData?.gymName || queryGymName || '';
+    const gymOwnerEmail = sessionData?.gymOwnerEmail || queryGymOwnerEmail || '';
+    const externalReferenceId = sessionData?.externalReferenceId || queryRefId || '';
+    const planCode = sessionData?.planCode || queryPlan || selectedProduct?.planCode || '';
+    const displayTitle = sessionData?.title || queryTitle || selectedProduct?.name || 'Grocave Payment';
+    const webhookUrl = sessionData?.webhookUrl || queryWebhookUrl || selectedProduct?.webhookUrl || '';
+    const returnUrl = sessionData?.returnUrl || queryReturnUrl || selectedProduct?.returnUrl || '';
+    const isMemberFee = paymentType === 'member_fee';
+    const isGymSub = paymentType === 'gym_subscription';
+
+    return {
+      paymentType,
+      gymId,
+      gymName,
+      gymOwnerEmail,
+      externalReferenceId,
+      planCode,
+      displayTitle,
+      webhookUrl,
+      returnUrl,
+      isMemberFee,
+      isGymSub
+    };
+  }, [
+    sessionData,
+    selectedProduct,
+    queryPaymentType,
+    queryGymId,
+    queryGymName,
+    queryGymOwnerEmail,
+    queryRefId,
+    queryPlan,
+    queryTitle,
+    queryWebhookUrl,
+    queryReturnUrl
+  ]);
 
   const pricing = useMemo(() => {
-    if (!selectedProduct) return { base: 0, gst: 0, total: 0, gstRate: 18 };
-    const overrideAmount = Number(searchParams.get('amount'));
-    const base = overrideAmount > 0 ? overrideAmount : Number(selectedProduct.price) || 0;
-    const gstRate = selectedProduct.gstRate !== undefined ? Number(selectedProduct.gstRate) : 18;
+    if (!selectedProduct && !sessionData) return { base: 0, gst: 0, total: 0, gstRate: 18 };
+    const queryAmt = Number(searchParams.get('amount'));
+    const queryGstRaw = searchParams.get('gst');
+
+    let base = Number(selectedProduct?.price) || 0;
+    if (sessionData?.amount > 0) {
+      base = Number(sessionData.amount);
+    } else if (queryAmt > 0) {
+      base = queryAmt;
+    }
+
+    let gstRate =
+      sessionData?.gstRate !== undefined
+        ? Number(sessionData.gstRate)
+        : queryGstRaw !== null && queryGstRaw !== ''
+        ? Number(queryGstRaw)
+        : contextMeta.isMemberFee
+        ? 0
+        : selectedProduct?.gstRate !== undefined
+        ? Number(selectedProduct.gstRate)
+        : 18;
+
+    if (Number.isNaN(gstRate) || gstRate < 0) gstRate = 0;
+
     const gst = Math.round((base * gstRate) / 100);
     const total = base + gst;
     return { base, gst, total, gstRate };
-  }, [selectedProduct, searchParams]);
+  }, [selectedProduct, sessionData, searchParams, contextMeta.isMemberFee]);
 
   const upiDeepLink = useMemo(() => {
     if (!gateways?.upi_direct || !selectedProduct) return '';
     const vpa = gateways.upi_direct.upiId || '7371005525@ybl';
     const pn = gateways.upi_direct.merchantName || 'GROCAVE';
-    const tn = `${selectedProduct.name} (${selectedProduct.planCode || 'License'})`;
+    const tn = contextMeta.gymName
+      ? `${contextMeta.displayTitle} - ${contextMeta.gymName}`
+      : `${contextMeta.displayTitle} (${contextMeta.planCode || 'License'})`;
     return `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(pn)}&am=${pricing.total.toFixed(2)}&cu=INR&tn=${encodeURIComponent(tn)}`;
-  }, [gateways, selectedProduct, pricing.total]);
+  }, [gateways, selectedProduct, pricing.total, contextMeta]);
 
   const validateCustomer = () => {
     if (!customer.name.trim()) return 'Please enter your full name.';
-    if (!customer.email.trim() || !customer.email.includes('@')) return 'Please enter a valid email address for license delivery.';
+    if (!customer.email.trim() || !customer.email.includes('@')) return 'Please enter a valid email address for receipt & instant activation.';
     if (!customer.phone.trim() || customer.phone.replace(/[^0-9]/g, '').length < 10) {
       return 'Please enter a valid 10-digit phone or WhatsApp number.';
     }
@@ -171,21 +304,26 @@ export default function CheckoutPage() {
   };
 
   const finalizeSuccessfulPayment = async ({ gateway, gatewayPaymentId, utrNumber = '', status = 'paid' }) => {
-    const order = createOrder({
-      productId: selectedProduct.id,
-      productSlug: selectedProduct.slug,
-      productName: selectedProduct.name,
-      planCode: selectedProduct.planCode,
-      targetWebsiteName: selectedProduct.targetWebsiteName,
-      targetWebsiteUrl: selectedProduct.targetWebsiteUrl,
-      webhookUrl: selectedProduct.webhookUrl,
-      webhookSecret: selectedProduct.webhookSecret,
-      returnUrl: customReturnUrl || selectedProduct.returnUrl,
+    const order = await createOrderLive({
+      sessionId,
+      productId: selectedProduct?.id || '',
+      productSlug: selectedProduct?.slug || productId || '',
+      productName: contextMeta.displayTitle,
+      planCode: contextMeta.planCode,
+      paymentType: contextMeta.paymentType,
+      targetWebsiteName: selectedProduct?.targetWebsiteName || 'RepSetu',
+      targetWebsiteUrl: selectedProduct?.targetWebsiteUrl || 'https://repsetu.online',
+      webhookUrl: contextMeta.webhookUrl,
+      returnUrl: contextMeta.returnUrl,
+      gymId: contextMeta.gymId,
+      gymName: contextMeta.gymName,
+      gymOwnerEmail: contextMeta.gymOwnerEmail,
+      externalUserId: customer.externalUserId.trim(),
+      externalReferenceId: contextMeta.externalReferenceId,
       customerName: customer.name.trim(),
       customerEmail: customer.email.trim(),
       customerPhone: customer.phone.trim(),
       customerGstin: customer.gstin.trim(),
-      externalUserId: customer.externalUserId.trim(),
       baseAmount: pricing.base,
       gstAmount: pricing.gst,
       totalAmount: pricing.total,
@@ -195,16 +333,15 @@ export default function CheckoutPage() {
       status
     });
 
-    // Also log into Grocave Leads CRM so sales/support has unified customer history
     addLead({
       name: customer.name.trim(),
       email: customer.email.trim(),
       phone: customer.phone.trim(),
-      company: selectedProduct.targetWebsiteName || 'Checkout Customer',
-      service: `${selectedProduct.name} (${selectedProduct.billingCycle})`,
+      company: contextMeta.gymName || selectedProduct?.targetWebsiteName || 'Checkout Customer',
+      service: `${contextMeta.displayTitle} (${contextMeta.paymentType})`,
       budget: `INR ${pricing.total.toLocaleString('en-IN')} (${gateway.toUpperCase()})`,
-      message: `Mother-company checkout order ${order.id} via ${gateway.toUpperCase()}. Plan: ${selectedProduct.planCode}. Target Website: ${selectedProduct.targetWebsiteUrl}.`,
-      source: `Grocave Pay Hub (${selectedProduct.targetWebsiteName})`
+      message: `Online payment order ${order.id} via ${gateway.toUpperCase()}. Plan: ${contextMeta.planCode}. Gym: ${contextMeta.gymName || 'N/A'}.`,
+      source: `Grocave Pay Hub (${selectedProduct?.targetWebsiteName || 'RepSetu'})`
     });
 
     let dispatchRes = null;
@@ -245,12 +382,41 @@ export default function CheckoutPage() {
             return;
           }
 
+          // Optional server-side Razorpay Order creation for cryptographic signature verification
+          let serverOrderId = '';
+          try {
+            const ordRes = await fetch('/api/payment-sign', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                action: 'razorpay_create_order',
+                amountInr: pricing.total,
+                receipt: `gcv_${Date.now()}`,
+                notes: {
+                  product_slug: selectedProduct.slug,
+                  payment_type: contextMeta.paymentType,
+                  gym_id: contextMeta.gymId,
+                  external_user_id: customer.externalUserId
+                }
+              })
+            });
+            if (ordRes.ok) {
+              const ordData = await ordRes.json();
+              if (ordData.orderCreated && ordData.order?.id) {
+                serverOrderId = ordData.order.id;
+              }
+            }
+          } catch {
+            // Proceed with direct checkout if server order not configured
+          }
+
           const options = {
             key: rzpCfg.keyId.trim(),
-            amount: Math.round(pricing.total * 100), // in paise
+            amount: Math.round(pricing.total * 100),
             currency: 'INR',
-            name: 'GROCAVE',
-            description: `${selectedProduct.name} • ${selectedProduct.targetWebsiteName}`,
+            ...(serverOrderId ? { order_id: serverOrderId } : {}),
+            name: contextMeta.isMemberFee && contextMeta.gymName ? `${contextMeta.gymName} (via GROCAVE)` : 'GROCAVE',
+            description: `${contextMeta.displayTitle} • ${selectedProduct.targetWebsiteName}`,
             prefill: {
               name: customer.name,
               email: customer.email,
@@ -258,21 +424,47 @@ export default function CheckoutPage() {
             },
             notes: {
               product_id: selectedProduct.id,
-              plan_code: selectedProduct.planCode,
-              target_website: selectedProduct.targetWebsiteUrl,
-              external_user_id: customer.externalUserId
+              plan_code: contextMeta.planCode,
+              payment_type: contextMeta.paymentType,
+              gym_id: contextMeta.gymId,
+              external_user_id: customer.externalUserId,
+              external_reference_id: contextMeta.externalReferenceId
             },
             theme: { color: '#6A00FF' },
             handler: async (response) => {
+              // Verify signature server-side when order_id was used
+              if (response.razorpay_order_id && response.razorpay_signature) {
+                try {
+                  const vRes = await fetch('/api/payment-sign', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      action: 'razorpay_verify',
+                      orderId: response.razorpay_order_id,
+                      paymentId: response.razorpay_payment_id,
+                      signature: response.razorpay_signature
+                    })
+                  });
+                  if (vRes.ok) {
+                    const vData = await vRes.json();
+                    if (vData.verified === false) {
+                      setErrorMsg('Razorpay signature verification failed. Please contact Grocave support.');
+                      setProcessing(false);
+                      return;
+                    }
+                  }
+                } catch {
+                  // Continue if verify route unavailable locally
+                }
+              }
+
               await finalizeSuccessfulPayment({
                 gateway: 'razorpay',
                 gatewayPaymentId: response.razorpay_payment_id || `pay_rzp_${Date.now()}`
               });
             },
             modal: {
-              ondismiss: () => {
-                setProcessing(false);
-              }
+              ondismiss: () => setProcessing(false)
             }
           };
 
@@ -298,10 +490,10 @@ export default function CheckoutPage() {
       // 2. PAYU INDIA CHECKOUT
       if (selectedGateway === 'payu') {
         const payuCfg = gateways.payu;
-        if (payuCfg.merchantKey && payuCfg.merchantSalt) {
+        if (payuCfg.merchantKey && (payuCfg.merchantSalt || payuCfg.hasSalt)) {
           const txnid = `GCVPAYU${Date.now()}`;
           const amountStr = pricing.total.toFixed(2);
-          const productinfo = selectedProduct.name.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 60) || 'Grocave Product';
+          const productinfo = contextMeta.displayTitle.replace(/[^a-zA-Z0-9 ]/g, '').slice(0, 60) || 'Grocave Product';
           const firstname = customer.name.trim().split(' ')[0];
 
           const signRes = await fetch('/api/payment-sign', {
@@ -310,14 +502,14 @@ export default function CheckoutPage() {
             body: JSON.stringify({
               action: 'payu_hash',
               merchantKey: payuCfg.merchantKey.trim(),
-              merchantSalt: payuCfg.merchantSalt.trim(),
+              ...(payuCfg.merchantSalt ? { merchantSalt: payuCfg.merchantSalt.trim() } : {}),
               txnid,
               amount: amountStr,
               productinfo,
               firstname,
               email: customer.email.trim(),
               udf1: selectedProduct.id,
-              udf2: selectedProduct.planCode || '',
+              udf2: contextMeta.planCode || '',
               udf3: customer.externalUserId || ''
             })
           });
@@ -326,7 +518,12 @@ export default function CheckoutPage() {
             const { hash } = await signRes.json();
             sessionStorage.setItem(
               `grocave_payu_pending_${txnid}`,
-              JSON.stringify({ customer, pricing, returnUrl: customReturnUrl || selectedProduct.returnUrl })
+              JSON.stringify({
+                sessionId,
+                customer,
+                pricing,
+                ...contextMeta
+              })
             );
             const payuEndpoint =
               payuCfg.mode === 'live'
@@ -350,7 +547,7 @@ export default function CheckoutPage() {
               surl,
               furl,
               udf1: selectedProduct.id,
-              udf2: selectedProduct.planCode || '',
+              udf2: contextMeta.planCode || '',
               udf3: customer.externalUserId || '',
               hash
             };
@@ -367,7 +564,7 @@ export default function CheckoutPage() {
           }
         }
 
-        // Sandbox simulation when PayU keys are not configured yet
+        // Sandbox simulation
         setTimeout(async () => {
           await finalizeSuccessfulPayment({
             gateway: 'payu',
@@ -416,6 +613,18 @@ export default function CheckoutPage() {
     setTimeout(() => setCopiedUpi(false), 2000);
   };
 
+  if (loadingData) {
+    return (
+      <div className="min-h-screen bg-[#0B0B0F] pt-28 pb-20 px-4 flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <Loader2 className="w-8 h-8 text-[#a855f7] animate-spin mx-auto" />
+          <div className="text-sm font-bold text-white">Loading Verified Live Pricing...</div>
+          <div className="text-xs text-gray-400">Syncing securely with GROCAVE Billing Hub</div>
+        </div>
+      </div>
+    );
+  }
+
   if (!selectedProduct) {
     return (
       <div className="min-h-screen bg-[#0B0B0F] pt-28 pb-20 px-4">
@@ -443,7 +652,7 @@ export default function CheckoutPage() {
     const isPendingUpi = completedOrder.status === 'pending_verification';
 
     return (
-      <div className="min-h-screen bg-[#0B0B0F] pt-24 pb-20 px-4">
+      <div className="min-h-screen bg-[#0B0B0F] pt-24 pb-24 px-4">
         <div className="max-w-2xl mx-auto animate-fadeIn">
           <div className="rounded-2xl bg-[#141420] border border-white/10 p-6 sm:p-8 shadow-2xl">
             <div className="text-center pb-6 border-b border-white/10">
@@ -458,69 +667,73 @@ export default function CheckoutPage() {
               </div>
 
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6A00FF]/15 border border-[#6A00FF]/30 text-[#b992ff] text-[10px] font-mono font-bold uppercase mb-3">
-                GROCAVE MOTHER-COMPANY BILLING RECEIPT
+                {completedOrder.paymentType === 'member_fee'
+                  ? 'GYM MEMBERSHIP ONLINE RECEIPT • GROCAVE'
+                  : 'GROCAVE MOTHER-COMPANY BILLING RECEIPT'}
               </span>
 
               <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
-                {isPendingUpi ? 'UPI Payment Submitted for Verification' : 'Payment Successful & Access Provisioned!'}
+                {isPendingUpi ? 'UPI Payment Submitted for Verification' : 'Payment Successful & Access Unlocked!'}
               </h1>
               <p className="text-xs sm:text-sm text-gray-400 mt-2 max-w-lg mx-auto">
                 {isPendingUpi
-                  ? `We recorded your UTR (${completedOrder.utrNumber}). As soon as Grocave Billing confirms receipt, access will automatically activate on ${completedOrder.targetWebsiteName}.`
-                  : `Your payment was securely processed by GROCAVE and your license details have been dispatched to ${completedOrder.targetWebsiteName}.`}
+                  ? `We recorded your UTR (${completedOrder.utrNumber}). As soon as Grocave Billing verifies receipt, access will automatically activate on ${completedOrder.targetWebsiteName}.`
+                  : completedOrder.paymentType === 'member_fee'
+                  ? `Your gym fee payment to ${completedOrder.gymName || 'your gym'} was confirmed by GROCAVE and your membership status has been updated on RepSetu.`
+                  : `Your payment was securely processed by GROCAVE and your subscription access has been dispatched to ${completedOrder.targetWebsiteName}.`}
               </p>
             </div>
 
-            {/* GST Tax Receipt Summary */}
+            {/* Receipt Summary */}
             <div className="my-6 p-4 sm:p-5 rounded-xl bg-black/30 border border-white/10 space-y-2.5 text-xs">
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-gray-400">Order Reference:</span>
                 <strong className="text-white font-mono select-all">{completedOrder.id}</strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400">GST Invoice No:</span>
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-400">Invoice No:</span>
                 <strong className="text-emerald-400 font-mono select-all">{completedOrder.invoiceNo}</strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400">Billed By:</span>
-                <strong className="text-white">GROCAVE (GSTIN: {COMPANY_INFO.gstin})</strong>
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-400">Processed By:</span>
+                <strong className="text-white text-right">GROCAVE (GSTIN: {COMPANY_INFO.gstin})</strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400">Product / Plan:</span>
+              {completedOrder.gymName && (
+                <div className="flex justify-between gap-2">
+                  <span className="text-gray-400">Gym / Partner:</span>
+                  <strong className="text-[#b992ff] text-right">{completedOrder.gymName}</strong>
+                </div>
+              )}
+              <div className="flex justify-between gap-2">
+                <span className="text-gray-400">Product / Fee:</span>
                 <strong className="text-white text-right">{completedOrder.productName}</strong>
               </div>
-              <div className="flex justify-between">
-                <span className="text-gray-400">Destination Platform:</span>
-                <strong className="text-[#b992ff]">{completedOrder.targetWebsiteName}</strong>
-              </div>
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-2">
                 <span className="text-gray-400">Gateway / Ref ID:</span>
-                <strong className="text-gray-200 font-mono">
+                <strong className="text-gray-200 font-mono text-right break-all">
                   {completedOrder.gateway.toUpperCase()} • {completedOrder.gatewayPaymentId}
                 </strong>
               </div>
               <div className="pt-2.5 border-t border-white/10 flex justify-between text-sm">
-                <span className="font-bold text-white">Total Paid (incl. GST):</span>
+                <span className="font-bold text-white">Total Paid:</span>
                 <strong className="text-emerald-400 font-mono text-base">
-                  ₹{completedOrder.totalAmount.toLocaleString('en-IN')}
+                  ₹{Number(completedOrder.totalAmount).toLocaleString('en-IN')}
                 </strong>
               </div>
             </div>
 
-            {/* Cross-Website Provisioning & Webhook Status */}
+            {/* Cross-Website Provisioning Status */}
             {!isPendingUpi && (
               <div className="mb-6 p-4 rounded-xl bg-[#6A00FF]/10 border border-[#6A00FF]/30 space-y-3 text-xs">
                 <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 font-bold text-white">
                     <Webhook className="w-4 h-4 text-[#b992ff]" />
-                    <span>Cross-Website Access Provisioning</span>
+                    <span>Instant Access Provisioning</span>
                   </div>
                   <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                     {completedOrder.webhookStatus === 'delivered'
                       ? 'Webhook Delivered'
-                      : completedOrder.webhookStatus === 'simulated'
-                      ? 'Signed Token Issued'
-                      : 'Activation Ready'}
+                      : 'Activation Token Active'}
                   </span>
                 </div>
 
@@ -535,9 +748,7 @@ export default function CheckoutPage() {
                 </div>
 
                 {webhookResult?.log?.message && (
-                  <p className="text-[11px] text-gray-300 leading-relaxed">
-                    {webhookResult.log.message}
-                  </p>
+                  <p className="text-[11px] text-gray-300 leading-relaxed">{webhookResult.log.message}</p>
                 )}
 
                 {webhookResult?.payload && (
@@ -547,7 +758,7 @@ export default function CheckoutPage() {
                       onClick={() => setShowPayload(!showPayload)}
                       className="text-[11px] text-[#b992ff] hover:underline font-semibold"
                     >
-                      {showPayload ? 'Hide Webhook JSON Payload' : 'Inspect Sent Webhook Payload →'}
+                      {showPayload ? 'Hide Webhook JSON Payload' : 'Inspect Signed Webhook Payload →'}
                     </button>
                     {showPayload && (
                       <pre className="mt-2 p-3 rounded-lg bg-black/60 border border-white/10 text-[10px] text-emerald-300 overflow-x-auto font-mono">
@@ -566,7 +777,7 @@ export default function CheckoutPage() {
                   href={returnRedirectUrl}
                   className="flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-[#6A00FF] to-[#8B3DFF] hover:from-[#5C00E6] hover:to-[#7A2CE6] text-white font-bold text-xs sm:text-sm shadow-lg shadow-[#6A00FF]/30 flex items-center justify-center gap-2 transition-all"
                 >
-                  <span>Continue to {completedOrder.targetWebsiteName} & Activate Access</span>
+                  <span>Return to {completedOrder.targetWebsiteName} & Activate Access</span>
                   <ExternalLink className="w-4 h-4" />
                 </a>
               )}
@@ -577,15 +788,8 @@ export default function CheckoutPage() {
                 className="py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 font-semibold text-xs flex items-center justify-center gap-2"
               >
                 <Printer className="w-4 h-4" />
-                <span>Print GST Receipt</span>
+                <span>Print Receipt</span>
               </button>
-
-              <Link
-                to="/"
-                className="py-3 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 font-semibold text-xs flex items-center justify-center gap-1.5"
-              >
-                <span>Back to Grocave</span>
-              </Link>
             </div>
           </div>
         </div>
@@ -595,7 +799,7 @@ export default function CheckoutPage() {
 
   // ================= MAIN UNIFIED CHECKOUT INTERFACE =================
   return (
-    <div className="min-h-screen bg-[#0B0B0F] pt-24 pb-24 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#0B0B0F] pt-24 pb-28 px-4 sm:px-6 lg:px-8">
       <div className="max-w-5xl mx-auto">
         {/* Top Back & Verified Mother-Company Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-white/10">
@@ -607,14 +811,22 @@ export default function CheckoutPage() {
             <span>Back to Products</span>
           </Link>
 
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-semibold w-fit">
-            <Lock className="w-3.5 h-3.5" />
-            <span>GROCAVE Unified Mother-Company Checkout • 256-Bit SSL</span>
+          <div className="flex items-center gap-2 flex-wrap">
+            {dbSynced && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-500/15 border border-purple-500/30 text-[#b992ff] text-[10px] font-mono font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                LIVE SYNCED PRICE
+              </span>
+            )}
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[11px] font-semibold w-fit">
+              <Lock className="w-3.5 h-3.5" />
+              <span>GROCAVE Unified Checkout • 256-Bit SSL</span>
+            </div>
           </div>
         </div>
 
-        {/* Product Switcher (if visiting /checkout directly without a specific productId) */}
-        {!productId && allProducts.length > 1 && (
+        {/* Product Switcher (if visiting /checkout directly) */}
+        {!productId && !sessionId && allProducts.length > 1 && (
           <div className="mb-6 p-4 rounded-2xl bg-[#141420] border border-white/10">
             <label className="block text-xs font-bold text-gray-300 mb-2">Select Software Product / Plan</label>
             <select
@@ -635,48 +847,66 @@ export default function CheckoutPage() {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8">
-          {/* LEFT: Order Summary & Destination Website Info */}
+          {/* LEFT: Order Summary & Destination Website / Gym Info */}
           <div className="lg:col-span-5 space-y-5">
             <div className="rounded-2xl bg-[#141420] border border-white/10 p-5 sm:p-6 shadow-xl">
               <div className="flex items-center justify-between gap-2 mb-4 pb-3 border-b border-white/10">
                 <GrocaveLogo variant="horizontal" size="sm" showTagline={false} />
                 <span className="px-2 py-0.5 rounded bg-[#6A00FF]/20 border border-[#6A00FF]/30 text-[#b992ff] text-[10px] font-mono font-bold uppercase">
-                  {selectedProduct.billingCycle}
+                  {contextMeta.isMemberFee ? 'GYM FEE' : selectedProduct.billingCycle}
                 </span>
               </div>
 
               <div className="mb-4">
                 <div className="text-[11px] uppercase tracking-wider text-[#a855f7] font-bold mb-1">
-                  {selectedProduct.category || 'Grocave Software License'}
+                  {contextMeta.isMemberFee
+                    ? 'RepSetu Online Gym Fee Collection'
+                    : selectedProduct.category || 'Grocave Software License'}
                 </div>
-                <h1 className="text-xl font-extrabold text-white">{selectedProduct.name}</h1>
-                <p className="text-xs text-gray-400 mt-1 leading-relaxed">{selectedProduct.tagline}</p>
-              </div>
-
-              {/* Subsidiary Access Provisioning Banner */}
-              <div className="p-3.5 rounded-xl bg-[#6A00FF]/10 border border-[#6A00FF]/25 mb-5 text-xs">
-                <div className="flex items-center gap-2 text-white font-bold mb-1">
-                  <Globe className="w-4 h-4 text-[#b992ff] flex-shrink-0" />
-                  <span>Instant Access on {selectedProduct.targetWebsiteName}</span>
-                </div>
-                <p className="text-[11px] text-gray-300 leading-relaxed">
-                  Payment is collected centrally by mother company <strong className="text-white">GROCAVE</strong>. Once confirmed, access is automatically unlocked on{' '}
-                  <span className="text-[#b992ff] font-mono break-all">{selectedProduct.targetWebsiteUrl}</span>.
+                <h1 className="text-xl font-extrabold text-white">{contextMeta.displayTitle}</h1>
+                <p className="text-xs text-gray-400 mt-1 leading-relaxed">
+                  {sessionData?.description || selectedProduct.tagline}
                 </p>
               </div>
+
+              {/* Gym Member Fee vs Subsidiary SaaS Banner */}
+              {contextMeta.isMemberFee ? (
+                <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/25 mb-5 text-xs space-y-1">
+                  <div className="flex items-center gap-2 text-emerald-300 font-bold">
+                    <Dumbbell className="w-4 h-4 flex-shrink-0" />
+                    <span>Paying to: {contextMeta.gymName || 'Partner Gym (RepSetu)'}</span>
+                  </div>
+                  <p className="text-[11px] text-gray-300 leading-relaxed">
+                    Collected online via <strong className="text-white">GROCAVE</strong> and settled to your Gym Owner. Your gym membership activates instantly on RepSetu after payment!
+                  </p>
+                </div>
+              ) : (
+                <div className="p-3.5 rounded-xl bg-[#6A00FF]/10 border border-[#6A00FF]/25 mb-5 text-xs">
+                  <div className="flex items-center gap-2 text-white font-bold mb-1">
+                    <Globe className="w-4 h-4 text-[#b992ff] flex-shrink-0" />
+                    <span>Instant Access on {selectedProduct.targetWebsiteName}</span>
+                  </div>
+                  <p className="text-[11px] text-gray-300 leading-relaxed">
+                    Payment is collected centrally by mother company <strong className="text-white">GROCAVE</strong>. Once confirmed, access is automatically unlocked on{' '}
+                    <span className="text-[#b992ff] font-mono break-all">{selectedProduct.targetWebsiteUrl}</span>.
+                  </p>
+                </div>
+              )}
 
               {/* Price & GST Breakdown */}
               <div className="space-y-2.5 text-xs pt-2 border-t border-white/10">
                 <div className="flex justify-between text-gray-300">
-                  <span>Plan Price ({selectedProduct.billingCycle})</span>
+                  <span>{contextMeta.isMemberFee ? 'Membership / Fee Amount' : `Plan Price (${selectedProduct.billingCycle})`}</span>
                   <span className="font-mono font-semibold text-white">
                     ₹{pricing.base.toLocaleString('en-IN')}
                   </span>
                 </div>
-                <div className="flex justify-between text-gray-400">
-                  <span>Statutory GST ({pricing.gstRate}%)</span>
-                  <span className="font-mono">₹{pricing.gst.toLocaleString('en-IN')}</span>
-                </div>
+                {pricing.gstRate > 0 && (
+                  <div className="flex justify-between text-gray-400">
+                    <span>Statutory GST ({pricing.gstRate}%)</span>
+                    <span className="font-mono">₹{pricing.gst.toLocaleString('en-IN')}</span>
+                  </div>
+                )}
                 <div className="pt-3 border-t border-white/10 flex items-center justify-between">
                   <span className="text-sm font-bold text-white">Total Payable</span>
                   <span className="text-2xl font-extrabold text-white font-display flex items-center">
@@ -710,10 +940,10 @@ export default function CheckoutPage() {
                   <span className="w-6 h-6 rounded-full bg-[#6A00FF] text-white text-xs font-extrabold flex items-center justify-center">
                     1
                   </span>
-                  <span>Customer & Access Delivery Details</span>
+                  <span>{contextMeta.isMemberFee ? 'Member & Receipt Details' : 'Customer & Access Delivery Details'}</span>
                 </h2>
                 <p className="text-[11px] text-gray-400 mb-4">
-                  Your GST invoice and software activation link will be tied to this email & phone.
+                  Your digital receipt and instant RepSetu activation are tied to these coordinates.
                 </p>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -750,18 +980,20 @@ export default function CheckoutPage() {
                       className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
                     />
                   </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-gray-300 mb-1">
-                      Company GSTIN <span className="text-gray-500">(Optional)</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={customer.gstin}
-                      onChange={(e) => setCustomer({ ...customer, gstin: e.target.value.toUpperCase() })}
-                      placeholder="For GST Input Credit"
-                      className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
-                    />
-                  </div>
+                  {!contextMeta.isMemberFee && (
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-300 mb-1">
+                        Company GSTIN <span className="text-gray-500">(Optional)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={customer.gstin}
+                        onChange={(e) => setCustomer({ ...customer, gstin: e.target.value.toUpperCase() })}
+                        placeholder="For GST Input Credit"
+                        className="w-full px-3.5 py-2.5 bg-white/5 border border-white/10 rounded-xl text-xs sm:text-sm text-white font-mono placeholder-gray-500 focus:outline-none focus:border-[#6A00FF]"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -772,15 +1004,14 @@ export default function CheckoutPage() {
                     <span className="w-6 h-6 rounded-full bg-[#6A00FF] text-white text-xs font-extrabold flex items-center justify-center">
                       2
                     </span>
-                    <span>Choose Payment Gateway</span>
+                    <span>Choose Online Payment Gateway</span>
                   </h2>
                   <p className="text-[11px] text-gray-400 mb-4">
                     Select Razorpay, PayU India, Direct UPI QR, or other UPI payment gateways.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {/* Razorpay */}
-                    {gateways.razorpay.enabled && (
+                    {gateways.razorpay?.enabled && (
                       <button
                         type="button"
                         onClick={() => setSelectedGateway('razorpay')}
@@ -805,8 +1036,7 @@ export default function CheckoutPage() {
                       </button>
                     )}
 
-                    {/* PayU India */}
-                    {gateways.payu.enabled && (
+                    {gateways.payu?.enabled && (
                       <button
                         type="button"
                         onClick={() => setSelectedGateway('payu')}
@@ -831,8 +1061,7 @@ export default function CheckoutPage() {
                       </button>
                     )}
 
-                    {/* Direct UPI & QR */}
-                    {gateways.upi_direct.enabled && (
+                    {gateways.upi_direct?.enabled && (
                       <button
                         type="button"
                         onClick={() => setSelectedGateway('upi_direct')}
@@ -857,8 +1086,7 @@ export default function CheckoutPage() {
                       </button>
                     )}
 
-                    {/* Other UPI Gateways (PhonePe PG / Cashfree) */}
-                    {gateways.other_upi.enabled && (
+                    {gateways.other_upi?.enabled && (
                       <button
                         type="button"
                         onClick={() => setSelectedGateway('other_upi')}
@@ -869,11 +1097,11 @@ export default function CheckoutPage() {
                         }`}
                       >
                         <div className="flex items-center justify-between mb-1">
-                          <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                            <Smartphone className="w-4 h-4 text-amber-400" />
+                          <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5 min-w-0">
+                            <Smartphone className="w-4 h-4 text-amber-400 flex-shrink-0" />
                             <span className="truncate">{gateways.other_upi.provider || 'PhonePe / Cashfree'}</span>
                           </span>
-                          <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">
+                          <span className="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 flex-shrink-0">
                             UPI PG
                           </span>
                         </div>

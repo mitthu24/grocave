@@ -1,8 +1,10 @@
 // Grocave Mother-Company Commerce, Multi-Website Products & Payment Hub Store
+// Syncs live with Railway PostgreSQL via Vercel Serverless APIs (/api/*)
+// with graceful fallback to localStorage only when DB is not yet configured.
 
-const PRODUCTS_STORAGE_KEY = 'grocave_products_v1';
-const GATEWAYS_STORAGE_KEY = 'grocave_payment_gateways_v1';
-const ORDERS_STORAGE_KEY = 'grocave_orders_v1';
+const PRODUCTS_STORAGE_KEY = 'grocave_products_v2';
+const GATEWAYS_STORAGE_KEY = 'grocave_payment_gateways_v2';
+const ORDERS_STORAGE_KEY = 'grocave_orders_v2';
 
 function generateSecret(prefix = 'whsec') {
   const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -14,11 +16,13 @@ function generateSecret(prefix = 'whsec') {
 }
 
 export function slugifyProduct(name) {
-  return (name || 'product')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48) || 'product';
+  return (
+    (name || 'product')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 48) || 'product'
+  );
 }
 
 const INITIAL_PRODUCTS = [
@@ -32,6 +36,8 @@ const INITIAL_PRODUCTS = [
     metrics: '30-Day Trial • Instant Cloud Access',
     status: 'Live & Deployed',
     category: 'Subsidiary SaaS',
+    paymentType: 'gym_subscription',
+    allowDynamicAmount: true,
     tags: ['Gym Management', 'Selfie Attendance', 'WhatsApp Dues'],
     price: 2999,
     originalPrice: 4999,
@@ -42,10 +48,37 @@ const INITIAL_PRODUCTS = [
     targetWebsiteName: 'RepSetu',
     targetWebsiteUrl: 'https://repsetu.online',
     webhookUrl: 'https://repsetu.online/api/grocave-payment-webhook',
-    returnUrl: 'https://repsetu.online/activate',
+    returnUrl: 'https://repsetu.online/payment-success',
     planCode: 'repsetu_pro_yearly',
     webhookSecret: 'whsec_repsetu_gcv_9f8a7b6c5d4e3f2a1b0c',
     createdAt: '2026-06-29T10:00:00Z'
+  },
+  {
+    id: 'prod_repsetu_member_fee',
+    slug: 'repsetu-member-fee',
+    name: 'RepSetu Gym Membership & Fee Payment',
+    tagline: 'Online Gym Fee Collection for RepSetu Partner Gyms',
+    description:
+      'Pay your gym membership, renewal, personal training, or pending dues securely online via GROCAVE Mother-Company Payment Hub. Access activates immediately in your gym portal after payment.',
+    metrics: 'Instant Member Activation • Digital Receipt',
+    status: 'Live & Deployed',
+    category: 'Gym Member Billing',
+    paymentType: 'member_fee',
+    allowDynamicAmount: true,
+    tags: ['Gym Membership', 'Instant Activation', 'UPI & Cards'],
+    price: 1500,
+    originalPrice: 0,
+    billingCycle: 'One-Time',
+    gstRate: 0,
+    showOnWebsite: false,
+    acceptPayments: true,
+    targetWebsiteName: 'RepSetu',
+    targetWebsiteUrl: 'https://repsetu.online',
+    webhookUrl: 'https://repsetu.online/api/grocave-payment-webhook',
+    returnUrl: 'https://repsetu.online/payment-success',
+    planCode: 'repsetu_member_fee',
+    webhookSecret: 'whsec_repsetu_gcv_9f8a7b6c5d4e3f2a1b0c',
+    createdAt: '2026-06-30T10:00:00Z'
   },
   {
     id: 'prod_coreflow',
@@ -57,6 +90,8 @@ const INITIAL_PRODUCTS = [
     metrics: '42% Reduction in Operating Costs',
     status: 'Live & Deployed',
     category: 'Proprietary ERP',
+    paymentType: 'product_purchase',
+    allowDynamicAmount: false,
     tags: ['Inventory Intelligence', 'GST Automation', 'Multi-Store Sync'],
     price: 14999,
     originalPrice: 19999,
@@ -82,6 +117,8 @@ const INITIAL_PRODUCTS = [
     metrics: '3.8x Faster Support Resolution',
     status: 'Live & Deployed',
     category: 'Communication SaaS',
+    paymentType: 'product_purchase',
+    allowDynamicAmount: false,
     tags: ['WhatsApp API', 'CRM Telemetry', 'Automated Ticketing'],
     price: 4999,
     originalPrice: 6999,
@@ -107,6 +144,8 @@ const INITIAL_PRODUCTS = [
     metrics: '100% Audit Readiness',
     status: 'Enterprise Tier',
     category: 'Security & Compliance',
+    paymentType: 'product_purchase',
+    allowDynamicAmount: false,
     tags: ['DPDP 2023 Compliance', 'Role Security', 'Audit Telemetry'],
     price: 9999,
     originalPrice: 12999,
@@ -127,7 +166,7 @@ const INITIAL_PRODUCTS = [
 const INITIAL_GATEWAYS = {
   razorpay: {
     enabled: true,
-    mode: 'test', // 'test' | 'live'
+    mode: 'test',
     keyId: '',
     keySecret: '',
     displayName: 'Razorpay',
@@ -135,7 +174,7 @@ const INITIAL_GATEWAYS = {
   },
   payu: {
     enabled: true,
-    mode: 'test', // 'test' | 'live'
+    mode: 'test',
     merchantKey: '',
     merchantSalt: '',
     displayName: 'PayU India',
@@ -160,46 +199,6 @@ const INITIAL_GATEWAYS = {
   }
 };
 
-const INITIAL_ORDERS = [
-  {
-    id: 'ORD-GCV-849201',
-    invoiceNo: 'INV-GCV-2026-0101',
-    productId: 'prod_repsetu_pro',
-    productSlug: 'repsetu-pro',
-    productName: 'RepSetu Gym OS — Pro',
-    planCode: 'repsetu_pro_yearly',
-    targetWebsiteName: 'RepSetu',
-    targetWebsiteUrl: 'https://repsetu.online',
-    webhookUrl: 'https://repsetu.online/api/grocave-payment-webhook',
-    returnUrl: 'https://repsetu.online/activate',
-    customerName: 'Rohit Verma',
-    customerEmail: 'rohit@ironpulsefitness.in',
-    customerPhone: '+91 98112 44091',
-    customerGstin: '',
-    externalUserId: 'gym_usr_204',
-    baseAmount: 2999,
-    gstAmount: 540,
-    totalAmount: 3539,
-    currency: 'INR',
-    gateway: 'razorpay',
-    gatewayPaymentId: 'pay_RzpLive984210Ax',
-    utrNumber: '',
-    status: 'paid',
-    accessToken: 'GCV-ACC-REPSETU-9F4A8B21',
-    webhookStatus: 'delivered',
-    webhookLogs: [
-      {
-        timestamp: new Date(Date.now() - 3600000 * 5).toISOString(),
-        statusCode: 200,
-        message: 'Access provisioned on repsetu.online (Plan: repsetu_pro_yearly)',
-        mode: 'live'
-      }
-    ],
-    createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
-    paidAt: new Date(Date.now() - 3600000 * 5).toISOString()
-  }
-];
-
 export function initCommerceStore() {
   if (typeof window === 'undefined') return;
   if (!localStorage.getItem(PRODUCTS_STORAGE_KEY)) {
@@ -209,11 +208,11 @@ export function initCommerceStore() {
     localStorage.setItem(GATEWAYS_STORAGE_KEY, JSON.stringify(INITIAL_GATEWAYS));
   }
   if (!localStorage.getItem(ORDERS_STORAGE_KEY)) {
-    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(INITIAL_ORDERS));
+    localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify([]));
   }
 }
 
-// ----------------- PRODUCTS CRUD -----------------
+// ----------------- LOCAL READ HELPERS (FAST FALLBACK) -----------------
 
 export function getProducts() {
   initCommerceStore();
@@ -240,12 +239,100 @@ export function getProductByIdOrSlug(idOrSlug) {
   );
 }
 
-export function createProduct(productInput) {
+export function getGatewayConfig() {
+  initCommerceStore();
+  if (typeof window === 'undefined') return INITIAL_GATEWAYS;
+  try {
+    const stored = JSON.parse(localStorage.getItem(GATEWAYS_STORAGE_KEY) || '{}');
+    return {
+      razorpay: { ...INITIAL_GATEWAYS.razorpay, ...(stored.razorpay || {}) },
+      payu: { ...INITIAL_GATEWAYS.payu, ...(stored.payu || {}) },
+      upi_direct: { ...INITIAL_GATEWAYS.upi_direct, ...(stored.upi_direct || {}) },
+      other_upi: { ...INITIAL_GATEWAYS.other_upi, ...(stored.other_upi || {}) }
+    };
+  } catch {
+    return INITIAL_GATEWAYS;
+  }
+}
+
+export function getOrders() {
+  initCommerceStore();
+  if (typeof window === 'undefined') return [];
+  try {
+    return JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '[]');
+  } catch {
+    return [];
+  }
+}
+
+// ----------------- LIVE RAILWAY POSTGRESQL API SYNC -----------------
+
+export async function fetchProductsLive({ publicOnly = false } = {}) {
+  try {
+    const res = await fetch(`/api/products${publicOnly ? '?publicOnly=true' : ''}`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && Array.isArray(data.products)) {
+        if (!publicOnly) {
+          localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(data.products));
+        }
+        return { dbConnected: true, products: data.products };
+      }
+    }
+  } catch {
+    // Fallback to local
+  }
+  return {
+    dbConnected: false,
+    products: publicOnly ? getPublicProducts() : getProducts()
+  };
+}
+
+export async function fetchProductLive(idOrSlug) {
+  try {
+    const res = await fetch(
+      `/api/products?slug=${encodeURIComponent(idOrSlug)}&publicOnly=true`,
+      { cache: 'no-store' }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected) {
+        return { dbConnected: true, product: data.product || null };
+      }
+    }
+  } catch {
+    // Fallback to local
+  }
+  return { dbConnected: false, product: getProductByIdOrSlug(idOrSlug) };
+}
+
+export async function createProductLive(productInput) {
+  try {
+    const res = await fetch('/api/products', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(productInput)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && data.product) {
+        const list = [data.product, ...getProducts().filter((p) => p.id !== data.product.id)];
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('grocave_products_updated', { detail: list }));
+        return { dbConnected: true, product: data.product };
+      }
+    }
+  } catch {
+    // Local fallback
+  }
+
+  // Local fallback
   initCommerceStore();
   const products = getProducts();
   const baseSlug = slugifyProduct(productInput.slug || productInput.name);
-  const slugExists = products.some((p) => p.slug === baseSlug);
-  const finalSlug = slugExists ? `${baseSlug}-${Date.now().toString(36).slice(-4)}` : baseSlug;
+  const finalSlug = products.some((p) => p.slug === baseSlug)
+    ? `${baseSlug}-${Date.now().toString(36).slice(-4)}`
+    : baseSlug;
 
   const newProduct = {
     id: 'prod_' + Date.now().toString(36),
@@ -255,7 +342,9 @@ export function createProduct(productInput) {
     description: (productInput.description || '').trim(),
     metrics: (productInput.metrics || 'Instant Activation').trim(),
     status: productInput.status || 'Live & Deployed',
-    category: (productInput.category || 'Proprietary SaaS').trim(),
+    category: (productInput.category || 'Subsidiary SaaS').trim(),
+    paymentType: productInput.paymentType || 'product_purchase',
+    allowDynamicAmount: Boolean(productInput.allowDynamicAmount),
     tags: Array.isArray(productInput.tags)
       ? productInput.tags
       : String(productInput.tags || '')
@@ -280,14 +369,33 @@ export function createProduct(productInput) {
   products.unshift(newProduct);
   localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
   window.dispatchEvent(new CustomEvent('grocave_products_updated', { detail: products }));
-  return newProduct;
+  return { dbConnected: false, product: newProduct };
 }
 
-export function updateProduct(productId, updates) {
+export async function updateProductLive(productId, updates) {
+  try {
+    const res = await fetch('/api/products', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: productId, ...updates })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && data.product) {
+        const list = getProducts().map((p) => (p.id === productId ? data.product : p));
+        localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('grocave_products_updated', { detail: list }));
+        return { dbConnected: true, product: data.product };
+      }
+    }
+  } catch {
+    // Local fallback
+  }
+
   initCommerceStore();
   const products = getProducts();
   const idx = products.findIndex((p) => p.id === productId);
-  if (idx === -1) return null;
+  if (idx === -1) return { dbConnected: false, product: null };
 
   const normalizedTags =
     updates.tags !== undefined
@@ -314,68 +422,128 @@ export function updateProduct(productId, updates) {
 
   localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
   window.dispatchEvent(new CustomEvent('grocave_products_updated', { detail: products }));
-  return products[idx];
+  return { dbConnected: false, product: products[idx] };
 }
 
-export function toggleProductVisibility(productId) {
-  const products = getProducts();
-  const target = products.find((p) => p.id === productId);
-  if (!target) return null;
-  return updateProduct(productId, { showOnWebsite: !target.showOnWebsite });
+export async function toggleProductVisibilityLive(product) {
+  return updateProductLive(product.id, { showOnWebsite: product.showOnWebsite === false });
 }
 
-export function deleteProduct(productId) {
-  initCommerceStore();
+export async function deleteProductLive(productId) {
+  try {
+    await fetch(`/api/products?id=${encodeURIComponent(productId)}`, { method: 'DELETE' });
+  } catch {
+    // Ignore
+  }
   const products = getProducts().filter((p) => p.id !== productId);
   localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(products));
   window.dispatchEvent(new CustomEvent('grocave_products_updated', { detail: products }));
   return true;
 }
 
-// ----------------- PAYMENT GATEWAYS CONFIG -----------------
+// ----------------- PAYMENT GATEWAYS LIVE SYNC -----------------
 
-export function getGatewayConfig() {
-  initCommerceStore();
-  if (typeof window === 'undefined') return INITIAL_GATEWAYS;
+export async function fetchGatewaysLive({ publicOnly = false } = {}) {
   try {
-    const stored = JSON.parse(localStorage.getItem(GATEWAYS_STORAGE_KEY) || '{}');
-    return {
-      razorpay: { ...INITIAL_GATEWAYS.razorpay, ...(stored.razorpay || {}) },
-      payu: { ...INITIAL_GATEWAYS.payu, ...(stored.payu || {}) },
-      upi_direct: { ...INITIAL_GATEWAYS.upi_direct, ...(stored.upi_direct || {}) },
-      other_upi: { ...INITIAL_GATEWAYS.other_upi, ...(stored.other_upi || {}) }
-    };
+    const res = await fetch(`/api/gateways${publicOnly ? '?publicOnly=true' : ''}`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && data.gateways) {
+        if (!publicOnly) {
+          localStorage.setItem(GATEWAYS_STORAGE_KEY, JSON.stringify(data.gateways));
+        }
+        return { dbConnected: true, gateways: data.gateways };
+      }
+    }
   } catch {
-    return INITIAL_GATEWAYS;
+    // Fallback
   }
+  return { dbConnected: false, gateways: getGatewayConfig() };
 }
 
-export function saveGatewayConfig(config) {
-  initCommerceStore();
+export async function saveGatewaysLive(config) {
   localStorage.setItem(GATEWAYS_STORAGE_KEY, JSON.stringify(config));
-  window.dispatchEvent(new CustomEvent('grocave_gateways_updated', { detail: config }));
-  return config;
-}
-
-// ----------------- ORDERS & CROSS-SITE WEBHOOK LEDGER -----------------
-
-export function getOrders() {
-  initCommerceStore();
-  if (typeof window === 'undefined') return INITIAL_ORDERS;
   try {
-    return JSON.parse(localStorage.getItem(ORDERS_STORAGE_KEY) || '[]');
+    const res = await fetch('/api/gateways', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ gateways: config })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      window.dispatchEvent(new CustomEvent('grocave_gateways_updated', { detail: config }));
+      return { dbConnected: Boolean(data.dbConnected), gateways: data.gateways || config };
+    }
   } catch {
-    return INITIAL_ORDERS;
+    // Fallback
   }
+  window.dispatchEvent(new CustomEvent('grocave_gateways_updated', { detail: config }));
+  return { dbConnected: false, gateways: config };
 }
 
-export function createOrder(orderInput) {
+// ----------------- CHECKOUT SESSIONS LIVE SYNC -----------------
+
+export async function fetchCheckoutSessionLive(sessionId) {
+  if (!sessionId) return null;
+  try {
+    const res = await fetch(`/api/create-checkout-session?session=${encodeURIComponent(sessionId)}`, {
+      cache: 'no-store'
+    });
+    if (res.ok) {
+      const data = await res.json();
+      return data.session || null;
+    }
+  } catch {
+    // Ignore
+  }
+  return null;
+}
+
+// ----------------- ORDERS & WEBHOOK LEDGER LIVE SYNC -----------------
+
+export async function fetchOrdersLive() {
+  try {
+    const res = await fetch('/api/orders', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && Array.isArray(data.orders)) {
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(data.orders));
+        return { dbConnected: true, orders: data.orders };
+      }
+    }
+  } catch {
+    // Fallback
+  }
+  return { dbConnected: false, orders: getOrders() };
+}
+
+export async function createOrderLive(orderInput) {
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(orderInput)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && data.order) {
+        const list = [data.order, ...getOrders().filter((o) => o.id !== data.order.id)];
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('grocave_orders_updated', { detail: list }));
+        return data.order;
+      }
+    }
+  } catch {
+    // Fallback to local
+  }
+
   initCommerceStore();
   const orders = getOrders();
   const rand = Math.floor(100000 + Math.random() * 900000);
   const year = new Date().getFullYear();
   const tokenSuffix = Math.random().toString(36).substring(2, 10).toUpperCase();
   const planPrefix = (orderInput.planCode || 'PRO').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const paymentType = orderInput.paymentType || 'product_purchase';
 
   const newOrder = {
     id: `ORD-GCV-${rand}`,
@@ -384,16 +552,22 @@ export function createOrder(orderInput) {
     productSlug: orderInput.productSlug || '',
     productName: orderInput.productName,
     planCode: orderInput.planCode || 'standard',
+    paymentType,
     targetWebsiteName: orderInput.targetWebsiteName || 'Grocave Platform',
     targetWebsiteUrl: orderInput.targetWebsiteUrl || 'https://grocave.online',
     webhookUrl: orderInput.webhookUrl || '',
     webhookSecret: orderInput.webhookSecret || '',
     returnUrl: orderInput.returnUrl || '',
+    gymId: orderInput.gymId || '',
+    gymName: orderInput.gymName || '',
+    gymOwnerEmail: orderInput.gymOwnerEmail || '',
+    externalUserId: orderInput.externalUserId || '',
+    externalReferenceId: orderInput.externalReferenceId || '',
+    settlementStatus: paymentType === 'member_fee' ? 'pending_payout' : 'not_applicable',
     customerName: orderInput.customerName || 'Customer',
     customerEmail: orderInput.customerEmail || '',
     customerPhone: orderInput.customerPhone || '',
     customerGstin: orderInput.customerGstin || '',
-    externalUserId: orderInput.externalUserId || '',
     baseAmount: Number(orderInput.baseAmount) || 0,
     gstAmount: Number(orderInput.gstAmount) || 0,
     totalAmount: Number(orderInput.totalAmount) || 0,
@@ -401,7 +575,7 @@ export function createOrder(orderInput) {
     gateway: orderInput.gateway || 'razorpay',
     gatewayPaymentId: orderInput.gatewayPaymentId || '',
     utrNumber: orderInput.utrNumber || '',
-    status: orderInput.status || 'paid', // 'paid' | 'pending_verification' | 'failed'
+    status: orderInput.status || 'paid',
     accessToken: `GCV-ACC-${planPrefix}-${tokenSuffix}`,
     webhookStatus: orderInput.webhookUrl ? 'queued' : 'not_configured',
     webhookLogs: [],
@@ -415,27 +589,38 @@ export function createOrder(orderInput) {
   return newOrder;
 }
 
-export function updateOrder(orderId, updates) {
-  initCommerceStore();
+export async function updateOrderLive(orderId, updates) {
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: orderId, ...updates })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && data.order) {
+        const list = getOrders().map((o) => (o.id === orderId ? data.order : o));
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(list));
+        window.dispatchEvent(new CustomEvent('grocave_orders_updated', { detail: list }));
+        return data.order;
+      }
+    }
+  } catch {
+    // Fallback
+  }
+
   const orders = getOrders();
   const idx = orders.findIndex((o) => o.id === orderId);
   if (idx === -1) return null;
-
-  orders[idx] = {
-    ...orders[idx],
-    ...updates,
-    updatedAt: new Date().toISOString()
-  };
+  orders[idx] = { ...orders[idx], ...updates, updatedAt: new Date().toISOString() };
   localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(orders));
   window.dispatchEvent(new CustomEvent('grocave_orders_updated', { detail: orders }));
   return orders[idx];
 }
 
-// Dispatch server-to-server signed webhook via Vercel API /api/dispatch-webhook
-// Falls back cleanly to a signed browser dispatch preview in local Vite dev mode
 export async function dispatchProvisioningWebhook(order, productOverride = null) {
   const webhookUrl = order.webhookUrl || productOverride?.webhookUrl || '';
-  const webhookSecret = order.webhookSecret || productOverride?.webhookSecret || 'whsec_grocave_default';
+  const webhookSecret = order.webhookSecret || productOverride?.webhookSecret || '';
 
   const payload = {
     event: 'payment.succeeded',
@@ -443,6 +628,8 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
     motherCompanyGstin: '10BHSPM4951N1ZU',
     orderId: order.id,
     invoiceNo: order.invoiceNo,
+    paymentMode: 'online',
+    paymentType: order.paymentType || 'product_purchase',
     gateway: order.gateway,
     gatewayPaymentId: order.gatewayPaymentId || order.utrNumber || order.id,
     amountPaidInr: order.totalAmount,
@@ -451,9 +638,19 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
     currency: 'INR',
     product: {
       id: order.productId,
+      slug: order.productSlug,
       name: order.productName,
       planCode: order.planCode
     },
+    gymContext: order.gymId || order.gymName
+      ? {
+          gymId: order.gymId || null,
+          gymName: order.gymName || null,
+          gymOwnerEmail: order.gymOwnerEmail || null,
+          externalReferenceId: order.externalReferenceId || null,
+          settlementStatus: order.settlementStatus || 'pending_payout'
+        }
+      : null,
     customer: {
       name: order.customerName,
       email: order.customerEmail,
@@ -463,6 +660,7 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
     },
     accessGrant: {
       granted: true,
+      autoActivate: true,
       accessToken: order.accessToken,
       targetWebsite: order.targetWebsiteUrl,
       issuedAt: new Date().toISOString()
@@ -473,14 +671,14 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
     const log = {
       timestamp: new Date().toISOString(),
       statusCode: 0,
-      message: 'No target webhook URL configured for this product. Access token generated for direct redirect handoff.',
+      message: 'No webhook URL configured. Access token issued for redirect handoff.',
       mode: 'redirect_only'
     };
-    const updated = updateOrder(order.id, {
+    const updated = await updateOrderLive(order.id, {
       webhookStatus: 'not_configured',
       webhookLogs: [log, ...(order.webhookLogs || [])]
     });
-    return { ok: true, status: 'not_configured', payload, order: updated, log };
+    return { ok: true, status: 'not_configured', payload, order: updated || order, log };
   }
 
   try {
@@ -488,6 +686,7 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        orderId: order.id,
         webhookUrl,
         webhookSecret,
         payload
@@ -501,32 +700,32 @@ export async function dispatchProvisioningWebhook(order, productOverride = null)
         timestamp: new Date().toISOString(),
         statusCode: data.statusCode || (delivered ? 200 : 502),
         message: delivered
-          ? `Signed webhook delivered to ${webhookUrl} (Signature: ${String(data.signature || '').slice(0, 14)}...)`
+          ? `Signed webhook delivered to ${webhookUrl} (Sig: ${String(data.signature || '').slice(0, 14)}...)`
           : `Target endpoint responded with HTTP ${data.statusCode || 'ERR'}: ${data.error || 'Verify endpoint is live'}`,
         mode: 'server_webhook',
         signature: data.signature || ''
       };
-      const updated = updateOrder(order.id, {
+      const updated = await updateOrderLive(order.id, {
         webhookStatus: delivered ? 'delivered' : 'failed',
         webhookLogs: [log, ...(order.webhookLogs || [])]
       });
-      return { ok: delivered, status: delivered ? 'delivered' : 'failed', payload, order: updated, log };
+      return { ok: delivered, status: delivered ? 'delivered' : 'failed', payload, order: updated || order, log };
     }
   } catch {
-    // Local dev without Vercel Functions runtime: record signed simulation gracefully
+    // Local Vite dev fallback
   }
 
   const simulatedLog = {
     timestamp: new Date().toISOString(),
     statusCode: 202,
-    message: `Signed provisioning payload queued for ${webhookUrl} (Deploy on Vercel for live server-to-server HMAC delivery; instant redirect token active).`,
+    message: `Signed provisioning payload queued for ${webhookUrl} (instant redirect token active).`,
     mode: 'queued_local'
   };
-  const updated = updateOrder(order.id, {
+  const updated = await updateOrderLive(order.id, {
     webhookStatus: 'simulated',
     webhookLogs: [simulatedLog, ...(order.webhookLogs || [])]
   });
-  return { ok: true, status: 'simulated', payload, order: updated, log: simulatedLog };
+  return { ok: true, status: 'simulated', payload, order: updated || order, log: simulatedLog };
 }
 
 export function buildSubsidiaryReturnUrl(order) {
@@ -537,10 +736,15 @@ export function buildSubsidiaryReturnUrl(order) {
     url.searchParams.set('grocave_order', order.id);
     url.searchParams.set('invoice', order.invoiceNo);
     url.searchParams.set('status', order.status);
+    url.searchParams.set('payment_mode', 'online');
+    url.searchParams.set('payment_type', order.paymentType || 'product_purchase');
     url.searchParams.set('plan', order.planCode || '');
     url.searchParams.set('access_token', order.accessToken);
+    url.searchParams.set('amount', String(order.totalAmount || 0));
     if (order.customerEmail) url.searchParams.set('email', order.customerEmail);
     if (order.externalUserId) url.searchParams.set('user_id', order.externalUserId);
+    if (order.gymId) url.searchParams.set('gym_id', order.gymId);
+    if (order.externalReferenceId) url.searchParams.set('ref_id', order.externalReferenceId);
     return url.toString();
   } catch {
     return base;

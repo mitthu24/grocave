@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { COMPANY_INFO } from '../data/companyData';
-import { getPublicProducts } from '../data/commerceStore';
+import { getPublicProducts, fetchProductsLive } from '../data/commerceStore';
 import {
   Sparkles,
   ArrowRight,
@@ -19,13 +19,17 @@ export default function ProductsShowcase({ onOpenContact }) {
   const productIcons = [Globe, Layers, MessageSquare, ShieldCheck];
 
   useEffect(() => {
-    const syncProducts = () => setProducts(getPublicProducts());
+    let active = true;
+    const syncProducts = async () => {
+      const { products: liveProducts } = await fetchProductsLive({ publicOnly: true });
+      if (active) setProducts(liveProducts);
+    };
     syncProducts();
-    window.addEventListener('grocave_products_updated', syncProducts);
-    window.addEventListener('storage', syncProducts);
+    const handleLocalUpdate = () => setProducts(getPublicProducts());
+    window.addEventListener('grocave_products_updated', handleLocalUpdate);
     return () => {
-      window.removeEventListener('grocave_products_updated', syncProducts);
-      window.removeEventListener('storage', syncProducts);
+      active = false;
+      window.removeEventListener('grocave_products_updated', handleLocalUpdate);
     };
   }, []);
 

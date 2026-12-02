@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  createProduct,
-  updateProduct,
-  toggleProductVisibility,
-  deleteProduct
+  createProductLive,
+  updateProductLive,
+  toggleProductVisibilityLive,
+  deleteProductLive
 } from '../../data/commerceStore';
 import {
   Package,
@@ -85,27 +85,31 @@ export default function AdminProductsTab({ products, onRefresh }) {
     setShowModal(true);
   };
 
-  const handleSubmit = (e) => {
+  const [saving, setSaving] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSaving(true);
     if (editingId) {
-      updateProduct(editingId, form);
+      await updateProductLive(editingId, form);
     } else {
-      createProduct(form);
+      await createProductLive(form);
     }
+    setSaving(false);
     setShowModal(false);
     setEditingId(null);
-    onRefresh();
+    await onRefresh();
   };
 
-  const handleToggleVisible = (id) => {
-    toggleProductVisibility(id);
-    onRefresh();
+  const handleToggleVisible = async (product) => {
+    await toggleProductVisibilityLive(product);
+    await onRefresh();
   };
 
-  const handleDelete = (product) => {
+  const handleDelete = async (product) => {
     if (window.confirm(`Delete product "${product.name}"? Existing order records will remain in Payments Hub.`)) {
-      deleteProduct(product.id);
-      onRefresh();
+      await deleteProductLive(product.id);
+      await onRefresh();
     }
   };
 
@@ -249,7 +253,7 @@ export default function AdminProductsTab({ products, onRefresh }) {
                 <div className="flex items-center gap-2 flex-wrap">
                   <button
                     type="button"
-                    onClick={() => handleToggleVisible(product.id)}
+                    onClick={() => handleToggleVisible(product)}
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1.5 border transition-colors ${
                       isVisible
                         ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300 hover:bg-emerald-500/20'
@@ -548,9 +552,10 @@ export default function AdminProductsTab({ products, onRefresh }) {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#6A00FF] hover:bg-[#5800d4] text-white font-bold shadow-md"
+                  disabled={saving}
+                  className="px-5 py-2 rounded-xl bg-[#6A00FF] hover:bg-[#5800d4] text-white font-bold shadow-md disabled:opacity-60"
                 >
-                  {editingId ? 'Save Product Changes' : 'Publish Product'}
+                  {saving ? 'Syncing to Cloud DB...' : editingId ? 'Save Product Changes' : 'Publish Product'}
                 </button>
               </div>
             </form>

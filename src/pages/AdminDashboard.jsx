@@ -6,17 +6,22 @@ import AdminPaymentsHubTab from '../components/admin/AdminPaymentsHubTab';
 import {
   getProducts,
   getOrders,
-  getGatewayConfig
+  getGatewayConfig,
+  fetchProductsLive,
+  fetchOrdersLive,
+  fetchGatewaysLive
 } from '../data/commerceStore';
 import { 
   getCurrentAdminUser, 
   adminLogout, 
-  changeAdminPassword, 
-  resetUserPasswordBySuperAdmin,
-  getTeamMembers, 
-  addTeamMember, 
-  deleteTeamMember,
-  getLeads, 
+  changeAdminPasswordLive, 
+  resetUserPasswordLive,
+  getTeamMembers,
+  fetchTeamLive,
+  addTeamMemberLive, 
+  deleteTeamMemberLive,
+  getLeads,
+  fetchLeadsLive, 
   addLead,
   updateLeadStatus, 
   addLeadNote, 
@@ -72,6 +77,7 @@ export default function AdminDashboard() {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [gateways, setGateways] = useState(() => getGatewayConfig());
+  const [dbConnected, setDbConnected] = useState(null); // null = checking, true = Railway DB live, false = local fallback
 
   // Leads Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
@@ -143,12 +149,30 @@ export default function AdminDashboard() {
     };
   }, [navigate]);
 
-  const loadData = () => {
+  const loadData = async () => {
     setLeads(getLeads());
     setTeamMembers(getTeamMembers());
     setProducts(getProducts());
     setOrders(getOrders());
     setGateways(getGatewayConfig());
+
+    const [prodRes, ordRes, gwRes, leadRes, teamRes] = await Promise.all([
+      fetchProductsLive({ publicOnly: false }),
+      fetchOrdersLive(),
+      fetchGatewaysLive({ publicOnly: false }),
+      fetchLeadsLive(),
+      fetchTeamLive()
+    ]);
+
+    const connected = Boolean(
+      prodRes.dbConnected || ordRes.dbConnected || gwRes.dbConnected || leadRes.dbConnected
+    );
+    setDbConnected(connected);
+    setProducts(prodRes.products);
+    setOrders(ordRes.orders);
+    if (gwRes.gateways) setGateways(gwRes.gateways);
+    setLeads(leadRes.leads);
+    setTeamMembers(teamRes.users);
   };
 
   const handleLogout = () => {
@@ -227,9 +251,9 @@ export default function AdminDashboard() {
 
   // ----------------- TEAM & RBAC ACTIONS -----------------
 
-  const handleCreateTeamMember = (e) => {
+  const handleCreateTeamMember = async (e) => {
     e.preventDefault();
-    const res = addTeamMember({
+    const res = await addTeamMemberLive({
       name: newTeamForm.name,
       email: newTeamForm.email,
       password: newTeamForm.password,
@@ -248,28 +272,28 @@ export default function AdminDashboard() {
         title: 'Lead Operations Executive',
         permissions: ['manage_leads', 'create_leads', 'export_leads']
       });
-      loadData();
+      await loadData();
       alert(`Team member ${res.user.name} created successfully with role "${res.user.roleName}"!`);
     } else {
       alert(res.error || 'Failed to add team member');
     }
   };
 
-  const handleDeleteTeamMember = (userId, name) => {
+  const handleDeleteTeamMember = async (userId, name) => {
     if (window.confirm(`Are you sure you want to remove team access for ${name}?`)) {
-      const res = deleteTeamMember(userId);
+      const res = await deleteTeamMemberLive(userId);
       if (res.success) {
-        loadData();
+        await loadData();
       } else {
         alert(res.error);
       }
     }
   };
 
-  const handleResetPasswordSubmit = (e) => {
+  const handleResetPasswordSubmit = async (e) => {
     e.preventDefault();
     if (!resetTargetUser || !resetNewPassword) return;
-    const res = resetUserPasswordBySuperAdmin(resetTargetUser.id, resetNewPassword);
+    const res = await resetUserPasswordLive(resetTargetUser.id, resetNewPassword);
     if (res.success) {
       alert(res.message);
       setResetTargetUser(null);
@@ -281,7 +305,7 @@ export default function AdminDashboard() {
 
   // ----------------- PASSWORD CHANGE ACTION -----------------
 
-  const handleChangeOwnPassword = (e) => {
+  const handleChangeOwnPassword = async (e) => {
     e.preventDefault();
     setPwdStatus({ type: '', message: '' });
 
@@ -290,7 +314,7 @@ export default function AdminDashboard() {
       return;
     }
 
-    const res = changeAdminPassword(pwdForm.oldPassword, pwdForm.newPassword);
+    const res = await changeAdminPasswordLive(pwdForm.oldPassword, pwdForm.newPassword);
     if (res.success) {
       setPwdStatus({ type: 'success', message: 'Your password was changed successfully! Please keep it secure.' });
       setPwdForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
@@ -508,6 +532,34 @@ export default function AdminDashboard() {
 
       {/* ================= MAIN CONTENT AREA ================= */}
       <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full overflow-x-hidden">
+
+        {/* Live Railway Cloud DB Sync Status Banner */}
+        {dbConnected === true && (
+          <div className="mb-4 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-emerald-300 font-semibold">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>Railway PostgreSQL Connected — Desktop, Phone & RepSetu synced live</span>
+            </div>
+            <button
+              type="button"
+              onClick={loadData}
+              className="text-[11px] text-emerald-200 hover:text-white inline-flex items-center gap-1"
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span>Sync</span>
+            </button>
+          </div>
+        )}
+        {dbConnected === false && (
+          <div className="mb-4 px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-200">
+            <div className="flex items-start sm:items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-400 flex-shrink-0 mt-0.5 sm:mt-0" />
+              <span>
+                <strong>Local Browser Mode:</strong> Add your Railway PostgreSQL <code className="px-1 py-0.5 rounded bg-black/40 text-white font-mono">DATABASE_URL</code> in Vercel → Settings → Environment Variables and redeploy so Desktop & Phone share the exact same live prices & orders.
+              </span>
+            </div>
+          </div>
+        )}
         
         {/* ================= VIEW: DASHBOARD OVERVIEW ================= */}
         {activeTab === 'dashboard' && (

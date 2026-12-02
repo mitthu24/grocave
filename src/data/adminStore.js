@@ -312,12 +312,149 @@ export function addLead(leadData) {
   leads.unshift(newLead);
   localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(leads));
 
+  // Sync to Railway PostgreSQL in background if connected
+  if (typeof fetch !== 'undefined') {
+    fetch('/api/leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newLead)
+    }).catch(() => {});
+  }
+
   // Trigger custom window event so open admin dashboards update reactively
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('grocave_lead_added', { detail: newLead }));
   }
 
   return newLead;
+}
+
+export async function fetchLeadsLive() {
+  try {
+    const res = await fetch('/api/leads', { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && Array.isArray(data.leads)) {
+        localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(data.leads));
+        return { dbConnected: true, leads: data.leads };
+      }
+    }
+  } catch {
+    // Fallback
+  }
+  return { dbConnected: false, leads: getLeads() };
+}
+
+export async function syncAdminLoginLive(email, password) {
+  try {
+    const res = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'login', email, password })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected) {
+        if (data.success && data.user) {
+          localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(data.user));
+        }
+        return data;
+      }
+    }
+  } catch {
+    // Fallback to local
+  }
+  return adminLogin(email, password);
+}
+
+export async function fetchTeamLive() {
+  try {
+    const res = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'list_team' })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected && Array.isArray(data.users)) {
+        return { dbConnected: true, users: data.users };
+      }
+    }
+  } catch {
+    // Fallback
+  }
+  return { dbConnected: false, users: getTeamMembers() };
+}
+
+export async function addTeamMemberLive(memberData) {
+  try {
+    const res = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'add_team', ...memberData })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected) return data;
+    }
+  } catch {
+    // Fallback
+  }
+  return addTeamMember(memberData);
+}
+
+export async function changeAdminPasswordLive(oldPassword, newPassword) {
+  const current = getCurrentAdminUser();
+  if (current) {
+    try {
+      const res = await fetch('/api/admin-auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'change_password', userId: current.id, oldPassword, newPassword })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.dbConnected) return data;
+      }
+    } catch {
+      // Fallback
+    }
+  }
+  return changeAdminPassword(oldPassword, newPassword);
+}
+
+export async function resetUserPasswordLive(targetUserId, newPassword) {
+  try {
+    const res = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'reset_password', targetUserId, newPassword })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected) return data;
+    }
+  } catch {
+    // Fallback
+  }
+  return resetUserPasswordBySuperAdmin(targetUserId, newPassword);
+}
+
+export async function deleteTeamMemberLive(userId) {
+  try {
+    const res = await fetch('/api/admin-auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete_team', userId })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.dbConnected) return data;
+    }
+  } catch {
+    // Fallback
+  }
+  return deleteTeamMember(userId);
 }
 
 export function updateLeadStatus(leadId, newStatus) {
@@ -330,6 +467,14 @@ export function updateLeadStatus(leadId, newStatus) {
   leads[leadIndex].status = newStatus;
   leads[leadIndex].updatedAt = new Date().toISOString();
   localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(leads));
+
+  if (typeof fetch !== 'undefined') {
+    fetch('/api/leads', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: leadId, status: newStatus })
+    }).catch(() => {});
+  }
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('grocave_lead_updated', { detail: leads[leadIndex] }));
@@ -359,6 +504,15 @@ export function addLeadNote(leadId, noteText) {
   });
 
   localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(leads));
+
+  if (typeof fetch !== 'undefined') {
+    fetch('/api/leads', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: leadId, newNote: { text: noteText.trim(), author: authorName } })
+    }).catch(() => {});
+  }
+
   return true;
 }
 
@@ -367,6 +521,10 @@ export function deleteLead(leadId) {
   const leads = JSON.parse(localStorage.getItem(LEADS_STORAGE_KEY) || '[]');
   const filtered = leads.filter(l => l.id !== leadId);
   localStorage.setItem(LEADS_STORAGE_KEY, JSON.stringify(filtered));
+
+  if (typeof fetch !== 'undefined') {
+    fetch(`/api/leads?id=${encodeURIComponent(leadId)}`, { method: 'DELETE' }).catch(() => {});
+  }
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('grocave_lead_deleted', { detail: leadId }));

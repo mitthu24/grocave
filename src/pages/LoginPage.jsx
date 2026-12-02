@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import GrocaveLogo from '../components/GrocaveLogo';
-import { adminLogin, getCurrentAdminUser } from '../data/adminStore';
+import { syncAdminLoginLive, getCurrentAdminUser } from '../data/adminStore';
 import { 
   Lock, 
   Mail, 
@@ -29,21 +29,19 @@ export default function LoginPage() {
     }
   }, [navigate]);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
-    setTimeout(() => {
-      const res = adminLogin(email, password);
-      setLoading(false);
+    const res = await syncAdminLoginLive(email, password);
+    setLoading(false);
 
-      if (res.success) {
-        navigate('/admin', { replace: true });
-      } else {
-        setError(res.error || 'Authentication failed. Please verify your credentials.');
-      }
-    }, 350);
+    if (res.success) {
+      navigate('/admin', { replace: true });
+    } else {
+      setError(res.error || 'Authentication failed. Please verify your credentials.');
+    }
   };
 
   return (
