@@ -1526,7 +1526,7 @@ export default function CheckoutPage() {
           )}
 
           {/* Primary Pay Now CTA */}
-          <div className="space-y-2 pt-1">
+          <div className="pt-1">
             <button
               type="submit"
               disabled={processing}
@@ -1549,31 +1549,6 @@ export default function CheckoutPage() {
                 </>
               )}
             </button>
-
-            {/* Sandbox Failure Test Button (only shown when live Razorpay/PayU keys are not configured yet) */}
-            {((selectedGateway === 'razorpay' && !gateways?.razorpay?.keyId) ||
-              (selectedGateway === 'payu' && !gateways?.payu?.merchantKey) ||
-              selectedGateway === 'other_upi') && (
-              <button
-                type="button"
-                disabled={processing}
-                onClick={async () => {
-                  const vErr = validateCustomer();
-                  if (vErr) {
-                    setErrorMsg(vErr);
-                    return;
-                  }
-                  setProcessing(true);
-                  await recordFailedPayment({
-                    gateway: selectedGateway,
-                    failureReason: 'Simulated bank decline (Sandbox Failure Test).'
-                  });
-                }}
-                className="w-full py-1.5 px-3 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 text-[11px] font-semibold transition-colors"
-              >
-                Simulate Payment Failure (Sandbox Test)
-              </button>
-            )}
           </div>
         </form>
 

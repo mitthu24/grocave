@@ -132,21 +132,8 @@ export default function ProductsShowcase({ onOpenContact }) {
                   )}
                 </div>
 
-                {/* Metric & Payment CTA */}
-                <div className="pt-4 border-t border-white/10 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-[10px] text-gray-400 uppercase font-semibold">Key Highlight</div>
-                      <div className="text-xs font-bold text-emerald-400 font-mono truncate">{product.metrics}</div>
-                    </div>
-                    <button
-                      onClick={onOpenContact}
-                      className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-300 hover:text-white text-[11px] font-semibold transition-colors flex-shrink-0"
-                    >
-                      Book Demo
-                    </button>
-                  </div>
-
+                {/* Payment CTA */}
+                <div className="pt-4 border-t border-white/10">
                   {hasPrice ? (
                     <Link
                       to={`/pay/${product.slug || product.id}`}
