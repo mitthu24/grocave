@@ -60,20 +60,20 @@ export default function ProblemSolvingMatrix({ onOpenContact }) {
   const CurrentIcon = current.icon;
 
   return (
-    <section className="py-16 sm:py-24 bg-[#0e0e16] relative border-t border-b border-white/5">
+    <section className="py-16 sm:py-24 bg-muted relative border-t border-b border-ink/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#6A00FF]/15 border border-[#6A00FF]/30 text-[#b992ff] text-xs font-bold uppercase tracking-wider mb-4">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/15 border border-accent/30 text-accent text-xs font-bold uppercase tracking-wider mb-4">
             <Cpu className="w-3.5 h-3.5" />
             <span>Problem-Solving Architecture</span>
           </div>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight mb-4">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-ink tracking-tight mb-4">
             We Don't Just Write Code. <br className="hidden sm:inline" />
             <span className="text-gradient-purple">We Solve Expensive Business Bottlenecks.</span>
           </h2>
-          <p className="text-sm sm:text-base text-gray-300">
+          <p className="text-sm sm:text-base text-copy">
             Every software system engineered by Grocave is measured by the operational friction it eliminates and the measurable growth it generates.
           </p>
         </div>
@@ -88,8 +88,8 @@ export default function ProblemSolvingMatrix({ onOpenContact }) {
                 onClick={() => setActiveCategory(idx)}
                 className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all flex-shrink-0 ${
                   activeCategory === idx
-                    ? 'bg-[#6A00FF] text-white shadow-lg shadow-[#6A00FF]/30 scale-[1.02]'
-                    : 'bg-white/5 text-gray-400 hover:text-white hover:bg-white/10'
+                    ? 'bg-accent text-white   scale-[1.02]'
+                    : 'bg-ink/5 text-copy hover:text-ink hover:bg-ink/10'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -100,14 +100,14 @@ export default function ProblemSolvingMatrix({ onOpenContact }) {
         </div>
 
         {/* Problem vs Solution Interactive Board */}
-        <div className="rounded-2xl bg-[#14141f] border border-white/10 p-5 sm:p-8 lg:p-10 shadow-2xl">
-          <div className="flex items-center gap-3 mb-6 pb-4 border-b border-white/10">
-            <div className="w-10 h-10 rounded-xl bg-[#6A00FF]/20 flex items-center justify-center text-[#b992ff]">
+        <div className="rounded-2xl bg-surface border border-ink/10 p-5 sm:p-8 lg:p-10 ">
+          <div className="flex items-center gap-3 mb-6 pb-4 border-b border-ink/10">
+            <div className="w-10 h-10 rounded-xl bg-accent/20 flex items-center justify-center text-accent">
               <CurrentIcon className="w-5 h-5" />
             </div>
             <div>
-              <span className="text-xs uppercase tracking-wider font-bold text-[#a855f7]">Problem Case #{activeCategory + 1}</span>
-              <h3 className="text-lg sm:text-2xl font-bold text-white">{current.title}</h3>
+              <span className="text-xs uppercase tracking-wider font-bold text-accent">Problem Case #{activeCategory + 1}</span>
+              <h3 className="text-lg sm:text-2xl font-bold text-ink">{current.title}</h3>
             </div>
           </div>
 
@@ -116,32 +116,32 @@ export default function ProblemSolvingMatrix({ onOpenContact }) {
             {/* The Bottleneck / Pain */}
             <div className="rounded-xl bg-red-950/20 border border-red-500/20 p-5 flex flex-col justify-between">
               <div>
-                <div className="flex items-center gap-2 text-red-400 font-bold text-sm mb-3">
+                <div className="flex items-center gap-2 text-danger font-bold text-sm mb-3">
                   <XCircle className="w-5 h-5 flex-shrink-0" />
                   <span>The Painful Business Problem:</span>
                 </div>
-                <p className="text-sm text-gray-300 leading-relaxed">
+                <p className="text-sm text-copy leading-relaxed">
                   {current.thePain}
                 </p>
               </div>
-              <div className="mt-4 pt-4 border-t border-red-500/10 text-xs text-red-300/80 font-mono">
+              <div className="mt-4 pt-4 border-t border-red-500/10 text-xs text-danger/80 font-mono">
                 Status: Stifling company growth & bleeding team hours
               </div>
             </div>
 
             {/* The Grocave Engineering Solution */}
-            <div className="rounded-xl bg-[#6A00FF]/10 border border-[#6A00FF]/30 p-5 flex flex-col justify-between">
+            <div className="rounded-xl bg-accent/10 border border-accent/30 p-5 flex flex-col justify-between">
               <div>
-                <div className="flex items-center gap-2 text-[#b992ff] font-bold text-sm mb-3">
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
+                <div className="flex items-center gap-2 text-accent font-bold text-sm mb-3">
+                  <CheckCircle2 className="w-5 h-5 text-success flex-shrink-0" />
                   <span>The Grocave Software Solution:</span>
                 </div>
-                <p className="text-sm text-gray-200 leading-relaxed">
+                <p className="text-sm text-copy leading-relaxed">
                   {current.theGrocaveSolution}
                 </p>
               </div>
-              <div className="mt-4 pt-4 border-t border-[#6A00FF]/20">
-                <div className="text-xs font-semibold text-emerald-400 flex items-center gap-1.5">
+              <div className="mt-4 pt-4 border-t border-accent/20">
+                <div className="text-xs font-semibold text-success flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Impact: {current.measurableImpact}</span>
                 </div>
@@ -151,13 +151,13 @@ export default function ProblemSolvingMatrix({ onOpenContact }) {
           </div>
 
           {/* Under-the-hood Tech Stack Pills */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-6 border-t border-ink/10">
             <div className="flex items-center flex-wrap gap-2">
-              <span className="text-xs text-gray-400 font-medium mr-1">Applied Tech:</span>
+              <span className="text-xs text-copy font-medium mr-1">Applied Tech:</span>
               {current.technologies.map((tech, i) => (
                 <span 
                   key={i} 
-                  className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs text-gray-300 font-mono"
+                  className="px-2.5 py-1 rounded-md bg-ink/5 border border-ink/10 text-xs text-copy font-mono"
                 >
                   {tech}
                 </span>
@@ -166,7 +166,7 @@ export default function ProblemSolvingMatrix({ onOpenContact }) {
 
             <button
               onClick={onOpenContact}
-              className="inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-[#6A00FF] hover:bg-[#5800d4] px-4 py-2.5 rounded-lg transition-all shadow-md shadow-[#6A00FF]/30"
+              className="inline-flex items-center justify-center gap-2 text-xs font-bold text-white bg-accent hover:bg-accent-hover px-4 py-2.5 rounded-lg transition-all shadow-md "
             >
               <span>Solve This In Your Business</span>
               <ArrowRight className="w-3.5 h-3.5" />

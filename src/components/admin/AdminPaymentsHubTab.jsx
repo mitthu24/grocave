@@ -142,15 +142,15 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
   return (
     <div className="space-y-6 animate-fadeIn">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-ink/10">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Mother-Company Payment Hub</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-ink">Mother-Company Payment Hub</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-mono font-bold bg-emerald-500/15 border border-emerald-500/30 text-success">
               Razorpay • PayU • UPI
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-gray-400 mt-1">
+          <p className="text-xs sm:text-sm text-copy mt-1">
             Collect Gym Subscriptions & Gym Member Online Fees centrally on GROCAVE and sync access automatically to RepSetu.
           </p>
         </div>
@@ -158,9 +158,9 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
         <button
           type="button"
           onClick={exportOrdersCSV}
-          className="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-white text-xs font-semibold flex items-center gap-1.5 w-fit"
+          className="px-3.5 py-2 rounded-xl bg-ink/5 hover:bg-ink/10 border border-ink/10 text-ink text-xs font-semibold flex items-center gap-1.5 w-fit"
         >
-          <Download className="w-3.5 h-3.5 text-[#a855f7]" />
+          <Download className="w-3.5 h-3.5 text-accent" />
           <span>Export Ledger CSV</span>
         </button>
       </div>
@@ -172,8 +172,8 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
           onClick={() => setSubTab('orders')}
           className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
             subTab === 'orders'
-              ? 'bg-[#6A00FF] text-white shadow-md shadow-[#6A00FF]/30'
-              : 'bg-[#141420] text-gray-300 hover:text-white border border-white/10'
+              ? 'bg-accent text-white shadow-md '
+              : 'bg-surface text-copy hover:text-ink border border-ink/10'
           }`}
         >
           <IndianRupee className="w-3.5 h-3.5" />
@@ -185,8 +185,8 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
           onClick={() => setSubTab('gateways')}
           className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
             subTab === 'gateways'
-              ? 'bg-[#6A00FF] text-white shadow-md shadow-[#6A00FF]/30'
-              : 'bg-[#141420] text-gray-300 hover:text-white border border-white/10'
+              ? 'bg-accent text-white shadow-md '
+              : 'bg-surface text-copy hover:text-ink border border-ink/10'
           }`}
         >
           <CreditCard className="w-3.5 h-3.5" />
@@ -198,8 +198,8 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
           onClick={() => setSubTab('integration')}
           className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 ${
             subTab === 'integration'
-              ? 'bg-[#6A00FF] text-white shadow-md shadow-[#6A00FF]/30'
-              : 'bg-[#141420] text-gray-300 hover:text-white border border-white/10'
+              ? 'bg-accent text-white shadow-md '
+              : 'bg-surface text-copy hover:text-ink border border-ink/10'
           }`}
         >
           <Globe className="w-3.5 h-3.5" />
@@ -212,36 +212,36 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
         <div className="space-y-5">
           {/* Revenue Metrics */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div className="p-4 rounded-2xl bg-[#141420] border border-white/10">
-              <div className="text-[11px] uppercase font-bold text-gray-400">Collected Revenue</div>
-              <div className="text-xl sm:text-2xl font-extrabold text-emerald-400 font-display mt-1">
+            <div className="p-4 rounded-2xl bg-surface border border-ink/10">
+              <div className="text-[11px] uppercase font-bold text-copy">Collected Revenue</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-success font-display mt-1">
                 ₹{totalRevenue.toLocaleString('en-IN')}
               </div>
-              <div className="text-[10px] text-gray-500 mt-0.5">All online payments</div>
+              <div className="text-[10px] text-copy mt-0.5">All online payments</div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#141420] border border-white/10">
-              <div className="text-[11px] uppercase font-bold text-gray-400">Paid Orders</div>
-              <div className="text-xl sm:text-2xl font-extrabold text-white font-display mt-1">
+            <div className="p-4 rounded-2xl bg-surface border border-ink/10">
+              <div className="text-[11px] uppercase font-bold text-copy">Paid Orders</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-ink font-display mt-1">
                 {paidOrders.length}
               </div>
-              <div className="text-[10px] text-emerald-400 mt-0.5">Auto-activated access</div>
+              <div className="text-[10px] text-success mt-0.5">Auto-activated access</div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#141420] border border-white/10">
-              <div className="text-[11px] uppercase font-bold text-amber-300">Pending UPI UTR</div>
-              <div className="text-xl sm:text-2xl font-extrabold text-white font-display mt-1">
+            <div className="p-4 rounded-2xl bg-surface border border-ink/10">
+              <div className="text-[11px] uppercase font-bold text-warning">Pending UPI UTR</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-ink font-display mt-1">
                 {pendingOrders.length}
               </div>
-              <div className="text-[10px] text-amber-400 mt-0.5">Manual UTR verification</div>
+              <div className="text-[10px] text-warning mt-0.5">Manual UTR verification</div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-[#141420] border border-white/10">
-              <div className="text-[11px] uppercase font-bold text-[#b992ff]">Gym Owner Payouts Due</div>
-              <div className="text-xl sm:text-2xl font-extrabold text-white font-display mt-1">
+            <div className="p-4 rounded-2xl bg-surface border border-ink/10">
+              <div className="text-[11px] uppercase font-bold text-accent">Gym Owner Payouts Due</div>
+              <div className="text-xl sm:text-2xl font-extrabold text-ink font-display mt-1">
                 ₹{pendingGymPayouts.toLocaleString('en-IN')}
               </div>
-              <div className="text-[10px] text-gray-400 mt-0.5">From member online fees</div>
+              <div className="text-[10px] text-copy mt-0.5">From member online fees</div>
             </div>
           </div>
 
@@ -268,8 +268,8 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                 onClick={() => setOrderTypeFilter(f.id)}
                 className={`px-3 py-1.5 rounded-lg font-semibold border transition-colors ${
                   orderTypeFilter === f.id
-                    ? 'bg-white/15 border-[#6A00FF] text-white'
-                    : 'bg-white/[0.03] border-white/10 text-gray-400 hover:text-white'
+                    ? 'bg-ink/15 border-accent text-ink'
+                    : 'bg-ink/[0.03] border-ink/10 text-copy hover:text-ink'
                 }`}
               >
                 {f.label}
@@ -280,7 +280,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
           {/* Orders List */}
           <div className="space-y-3.5">
             {filteredOrders.length === 0 ? (
-              <div className="text-center py-12 rounded-2xl bg-[#141420] border border-white/10 text-xs text-gray-400">
+              <div className="text-center py-12 rounded-2xl bg-surface border border-ink/10 text-xs text-copy">
                 No online payment orders recorded for this filter yet.
               </div>
             ) : (
@@ -289,29 +289,29 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                 return (
                   <div
                     key={order.id}
-                    className="rounded-2xl bg-[#141420] border border-white/10 p-4 sm:p-5 space-y-3"
+                    className="rounded-2xl bg-surface border border-ink/10 p-4 sm:p-5 space-y-3"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-white/10">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-ink/10">
                       <div>
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="text-sm font-bold text-white">{order.productName}</span>
+                          <span className="text-sm font-bold text-ink">{order.productName}</span>
                           {isMemberFee ? (
-                            <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 text-[10px] font-bold inline-flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-800 border border-cyan-500/30 text-[10px] font-bold inline-flex items-center gap-1">
                               <Dumbbell className="w-3 h-3" />
                               Member Fee → {order.gymName || 'Gym Owner'}
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded bg-[#6A00FF]/20 text-[#b992ff] text-[10px] font-mono font-bold">
+                            <span className="px-2 py-0.5 rounded bg-accent/20 text-accent text-[10px] font-mono font-bold">
                               → {order.targetWebsiteName}
                             </span>
                           )}
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                               order.status === 'paid'
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                ? 'bg-emerald-500/20 text-success border border-emerald-500/30'
                                 : order.status === 'failed'
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                ? 'bg-rose-500/20 text-rose-800 border border-rose-500/30'
+                                : 'bg-amber-500/20 text-warning border border-amber-500/30'
                             }`}
                           >
                             {order.status === 'paid'
@@ -321,42 +321,42 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                               : 'Pending UPI Verification'}
                           </span>
                         </div>
-                        <div className="text-[11px] text-gray-400 font-mono mt-0.5">
+                        <div className="text-[11px] text-copy font-mono mt-0.5">
                           {order.id} • {order.invoiceNo} • {new Date(order.createdAt).toLocaleString()}
                         </div>
                         {order.status === 'failed' && order.failureReason && (
-                          <div className="text-[11px] text-rose-300 mt-1">
+                          <div className="text-[11px] text-rose-800 mt-1">
                             Failure Reason: <strong>{order.failureReason}</strong>
                           </div>
                         )}
                       </div>
 
                       <div className="text-left sm:text-right">
-                        <div className="text-lg font-extrabold text-emerald-400 font-mono">
+                        <div className="text-lg font-extrabold text-success font-mono">
                           ₹{Number(order.totalAmount).toLocaleString('en-IN')}
                         </div>
-                        <div className="text-[10px] text-gray-400 uppercase font-mono">
+                        <div className="text-[10px] text-copy uppercase font-mono">
                           {order.gateway} {order.utrNumber ? `• UTR: ${order.utrNumber}` : ''}
                         </div>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                      <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                        <span className="text-[10px] text-gray-400 block">
+                      <div className="p-2.5 rounded-xl bg-ink/[0.02] border border-ink/5">
+                        <span className="text-[10px] text-copy block">
                           {isMemberFee ? 'Gym Member' : 'Customer / Gym Admin'}
                         </span>
-                        <strong className="text-white">{order.customerName}</strong>
-                        <div className="text-[11px] text-gray-400 truncate">{order.customerEmail}</div>
-                        <div className="text-[11px] text-gray-400">{order.customerPhone}</div>
+                        <strong className="text-ink">{order.customerName}</strong>
+                        <div className="text-[11px] text-copy truncate">{order.customerEmail}</div>
+                        <div className="text-[11px] text-copy">{order.customerPhone}</div>
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                        <span className="text-[10px] text-gray-400 block">Access Token & Context</span>
-                        <div className="font-mono text-[#b992ff] text-[11px] font-bold truncate">
+                      <div className="p-2.5 rounded-xl bg-ink/[0.02] border border-ink/5">
+                        <span className="text-[10px] text-copy block">Access Token & Context</span>
+                        <div className="font-mono text-accent text-[11px] font-bold truncate">
                           {order.accessToken}
                         </div>
-                        <div className="text-[11px] text-gray-400 font-mono">
+                        <div className="text-[11px] text-copy font-mono">
                           Plan: {order.planCode} {order.gymId ? `• Gym: ${order.gymId}` : ''}
                         </div>
                         {isMemberFee && (
@@ -364,8 +364,8 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                                 order.settlementStatus === 'settled'
-                                  ? 'bg-emerald-500/20 text-emerald-300'
-                                  : 'bg-amber-500/20 text-amber-300'
+                                  ? 'bg-emerald-500/20 text-success'
+                                  : 'bg-amber-500/20 text-warning'
                               }`}
                             >
                               {order.settlementStatus === 'settled'
@@ -376,14 +376,14 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                         )}
                       </div>
 
-                      <div className="p-2.5 rounded-xl bg-white/[0.02] border border-white/5">
-                        <span className="text-[10px] text-gray-400 block">Subsidiary Webhook Sync</span>
+                      <div className="p-2.5 rounded-xl bg-ink/[0.02] border border-ink/5">
+                        <span className="text-[10px] text-copy block">Subsidiary Webhook Sync</span>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <Webhook className="w-3.5 h-3.5 text-[#a855f7]" />
-                          <span className="font-bold uppercase text-[11px] text-white">{order.webhookStatus}</span>
+                          <Webhook className="w-3.5 h-3.5 text-accent" />
+                          <span className="font-bold uppercase text-[11px] text-ink">{order.webhookStatus}</span>
                         </div>
                         {order.webhookLogs && order.webhookLogs[0] && (
-                          <div className="text-[10px] text-gray-400 mt-1 line-clamp-2">
+                          <div className="text-[10px] text-copy mt-1 line-clamp-2">
                             {order.webhookLogs[0].message}
                           </div>
                         )}
@@ -415,8 +415,8 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                           onClick={() => handleMarkSettledToGymOwner(order)}
                           className={`px-3 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${
                             order.settlementStatus === 'settled'
-                              ? 'bg-white/5 border-white/10 text-gray-300 hover:text-white'
-                              : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25'
+                              ? 'bg-ink/5 border-ink/10 text-copy hover:text-ink'
+                              : 'bg-emerald-500/15 border-emerald-500/30 text-success hover:bg-emerald-500/25'
                           }`}
                         >
                           <Wallet className="w-3.5 h-3.5" />
@@ -433,7 +433,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                           type="button"
                           disabled={busyOrderId === order.id}
                           onClick={() => handleResendWebhook(order)}
-                          className="px-3 py-1.5 rounded-xl bg-[#6A00FF]/20 hover:bg-[#6A00FF] border border-[#6A00FF]/30 text-[#b992ff] hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                          className="px-3 py-1.5 rounded-xl bg-accent/20 hover:bg-accent border border-accent/30 text-accent hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
                         >
                           {busyOrderId === order.id ? (
                             <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -456,26 +456,26 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
       {subTab === 'gateways' && gwForm && (
         <form onSubmit={handleSaveGateways} className="space-y-5">
           {gwSaved && (
-            <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs text-emerald-300 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <div className="p-3.5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-xs text-success flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-success" />
               <span>Payment gateway settings saved and synced globally to Desktop & Phone!</span>
             </div>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Razorpay */}
-            <div className="p-5 rounded-2xl bg-[#141420] border border-white/10 space-y-3.5">
+            <div className="p-5 rounded-2xl bg-surface border border-ink/10 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-800 flex items-center justify-center">
                     <CreditCard className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">Razorpay Gateway</h3>
-                    <p className="text-[11px] text-gray-400">UPI, Cards, NetBanking, Wallets</p>
+                    <h3 className="text-sm font-bold text-ink">Razorpay Gateway</h3>
+                    <p className="text-[11px] text-copy">UPI, Cards, NetBanking, Wallets</p>
                   </div>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs text-copy cursor-pointer">
                   <input
                     type="checkbox"
                     checked={gwForm.razorpay.enabled}
@@ -490,20 +490,20 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="block text-gray-400 mb-1">Environment Mode</label>
+                  <label className="block text-copy mb-1">Environment Mode</label>
                   <select
                     value={gwForm.razorpay.mode}
                     onChange={(e) =>
                       setGwForm({ ...gwForm, razorpay: { ...gwForm.razorpay, mode: e.target.value } })
                     }
-                    className="w-full px-3 py-2 bg-[#0e0e16] border border-white/10 rounded-xl text-white"
+                    className="w-full px-3 py-2 bg-muted border border-ink/10 rounded-xl text-ink"
                   >
                     <option value="test">Test / Sandbox</option>
                     <option value="live">Live Production</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-gray-400 mb-1">Razorpay Key ID</label>
+                  <label className="block text-copy mb-1">Razorpay Key ID</label>
                   <input
                     type="text"
                     value={gwForm.razorpay.keyId}
@@ -511,12 +511,12 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                       setGwForm({ ...gwForm, razorpay: { ...gwForm.razorpay, keyId: e.target.value } })
                     }
                     placeholder="rzp_live_... or rzp_test_..."
-                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white font-mono"
+                    className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink font-mono"
                   />
                 </div>
               </div>
               <div className="text-xs">
-                <label className="block text-gray-400 mb-1">Razorpay Key Secret (Server-side Order & Verification)</label>
+                <label className="block text-copy mb-1">Razorpay Key Secret (Server-side Order & Verification)</label>
                 <input
                   type="password"
                   value={gwForm.razorpay.keySecret}
@@ -524,24 +524,24 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                     setGwForm({ ...gwForm, razorpay: { ...gwForm.razorpay, keySecret: e.target.value } })
                   }
                   placeholder="Stored securely in Railway PostgreSQL"
-                  className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white font-mono"
+                  className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink font-mono"
                 />
               </div>
             </div>
 
             {/* PayU India */}
-            <div className="p-5 rounded-2xl bg-[#141420] border border-white/10 space-y-3.5">
+            <div className="p-5 rounded-2xl bg-surface border border-ink/10 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-500/20 text-success flex items-center justify-center">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">PayU India (PayUBiz)</h3>
-                    <p className="text-[11px] text-gray-400">SHA-512 Signed Hosted Checkout</p>
+                    <h3 className="text-sm font-bold text-ink">PayU India (PayUBiz)</h3>
+                    <p className="text-[11px] text-copy">SHA-512 Signed Hosted Checkout</p>
                   </div>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs text-copy cursor-pointer">
                   <input
                     type="checkbox"
                     checked={gwForm.payu.enabled}
@@ -556,20 +556,20 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="block text-gray-400 mb-1">Environment Mode</label>
+                  <label className="block text-copy mb-1">Environment Mode</label>
                   <select
                     value={gwForm.payu.mode}
                     onChange={(e) =>
                       setGwForm({ ...gwForm, payu: { ...gwForm.payu, mode: e.target.value } })
                     }
-                    className="w-full px-3 py-2 bg-[#0e0e16] border border-white/10 rounded-xl text-white"
+                    className="w-full px-3 py-2 bg-muted border border-ink/10 rounded-xl text-ink"
                   >
                     <option value="test">Test (test.payu.in)</option>
                     <option value="live">Live (secure.payu.in)</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-gray-400 mb-1">PayU Merchant Key</label>
+                  <label className="block text-copy mb-1">PayU Merchant Key</label>
                   <input
                     type="text"
                     value={gwForm.payu.merchantKey}
@@ -577,12 +577,12 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                       setGwForm({ ...gwForm, payu: { ...gwForm.payu, merchantKey: e.target.value } })
                     }
                     placeholder="e.g. gtKFFx"
-                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white font-mono"
+                    className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink font-mono"
                   />
                 </div>
               </div>
               <div className="text-xs">
-                <label className="block text-gray-400 mb-1">PayU Merchant Salt (v1 / v2)</label>
+                <label className="block text-copy mb-1">PayU Merchant Salt (v1 / v2)</label>
                 <input
                   type="password"
                   value={gwForm.payu.merchantSalt}
@@ -590,24 +590,24 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                     setGwForm({ ...gwForm, payu: { ...gwForm.payu, merchantSalt: e.target.value } })
                   }
                   placeholder="Stored securely in Railway PostgreSQL"
-                  className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white font-mono"
+                  className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink font-mono"
                 />
               </div>
             </div>
 
             {/* Direct UPI & QR */}
-            <div className="p-5 rounded-2xl bg-[#141420] border border-white/10 space-y-3.5">
+            <div className="p-5 rounded-2xl bg-surface border border-ink/10 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-[#b992ff] flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-purple-500/20 text-accent flex items-center justify-center">
                     <QrCode className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">Direct UPI & Dynamic QR</h3>
-                    <p className="text-[11px] text-gray-400">GPay, PhonePe, Paytm, BHIM (0% MDR)</p>
+                    <h3 className="text-sm font-bold text-ink">Direct UPI & Dynamic QR</h3>
+                    <p className="text-[11px] text-copy">GPay, PhonePe, Paytm, BHIM (0% MDR)</p>
                   </div>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs text-copy cursor-pointer">
                   <input
                     type="checkbox"
                     checked={gwForm.upi_direct.enabled}
@@ -622,7 +622,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="block text-gray-400 mb-1">GROCAVE Merchant UPI ID (VPA)</label>
+                  <label className="block text-copy mb-1">GROCAVE Merchant UPI ID (VPA)</label>
                   <input
                     type="text"
                     value={gwForm.upi_direct.upiId}
@@ -630,11 +630,11 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                       setGwForm({ ...gwForm, upi_direct: { ...gwForm.upi_direct, upiId: e.target.value } })
                     }
                     placeholder="e.g. grocave@icici or 7371005525@ybl"
-                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white font-mono"
+                    className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-400 mb-1">Merchant Display Name</label>
+                  <label className="block text-copy mb-1">Merchant Display Name</label>
                   <input
                     type="text"
                     value={gwForm.upi_direct.merchantName}
@@ -642,25 +642,25 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                       setGwForm({ ...gwForm, upi_direct: { ...gwForm.upi_direct, merchantName: e.target.value } })
                     }
                     placeholder="GROCAVE"
-                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white"
+                    className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink"
                   />
                 </div>
               </div>
             </div>
 
             {/* Other UPI Gateways */}
-            <div className="p-5 rounded-2xl bg-[#141420] border border-white/10 space-y-3.5">
+            <div className="p-5 rounded-2xl bg-surface border border-ink/10 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-amber-500/20 text-warning flex items-center justify-center">
                     <Smartphone className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">Other UPI Payment Gateway</h3>
-                    <p className="text-[11px] text-gray-400">PhonePe PG, Cashfree, BharatPe, Instamojo</p>
+                    <h3 className="text-sm font-bold text-ink">Other UPI Payment Gateway</h3>
+                    <p className="text-[11px] text-copy">PhonePe PG, Cashfree, BharatPe, Instamojo</p>
                   </div>
                 </div>
-                <label className="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer">
+                <label className="flex items-center gap-1.5 text-xs text-copy cursor-pointer">
                   <input
                     type="checkbox"
                     checked={gwForm.other_upi.enabled}
@@ -675,7 +675,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                 <div>
-                  <label className="block text-gray-400 mb-1">Gateway Provider Name</label>
+                  <label className="block text-copy mb-1">Gateway Provider Name</label>
                   <input
                     type="text"
                     value={gwForm.other_upi.provider}
@@ -683,11 +683,11 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                       setGwForm({ ...gwForm, other_upi: { ...gwForm.other_upi, provider: e.target.value } })
                     }
                     placeholder="PhonePe PG / Cashfree UPI"
-                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white"
+                    className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink"
                   />
                 </div>
                 <div>
-                  <label className="block text-gray-400 mb-1">Merchant / Client ID</label>
+                  <label className="block text-copy mb-1">Merchant / Client ID</label>
                   <input
                     type="text"
                     value={gwForm.other_upi.merchantId}
@@ -695,7 +695,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                       setGwForm({ ...gwForm, other_upi: { ...gwForm.other_upi, merchantId: e.target.value } })
                     }
                     placeholder="MERCHANT_ID"
-                    className="w-full px-3 py-2 bg-white/5 border border-white/10 rounded-xl text-white font-mono"
+                    className="w-full px-3 py-2 bg-ink/5 border border-ink/10 rounded-xl text-ink font-mono"
                   />
                 </div>
               </div>
@@ -706,7 +706,7 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
             <button
               type="submit"
               disabled={gwSaving}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#6A00FF] to-[#8B3DFF] hover:from-[#5C00E6] hover:to-[#7A2CE6] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[#6A00FF]/30 inline-flex items-center gap-2 disabled:opacity-60"
+              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-accent to-accent hover:from-accent-hover hover:to-accent-hover text-white text-xs sm:text-sm font-bold   inline-flex items-center gap-2 disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
               <span>{gwSaving ? 'Saving to Railway DB...' : 'Save All Payment Gateway Settings'}</span>
@@ -717,21 +717,21 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
 
       {/* ================= SUB-TAB 3: REPSETU DUAL-MODE INTEGRATION GUIDE ================= */}
       {subTab === 'integration' && (
-        <div className="rounded-2xl bg-[#141420] border border-white/10 p-5 sm:p-7 space-y-6 text-xs">
+        <div className="rounded-2xl bg-surface border border-ink/10 p-5 sm:p-7 space-y-6 text-xs">
           <div>
-            <h2 className="text-lg font-bold text-white mb-1">
+            <h2 className="text-lg font-bold text-ink mb-1">
               RepSetu Dual Payment Architecture (Manual + Online via GROCAVE)
             </h2>
-            <p className="text-gray-400 leading-relaxed">
-              RepSetu keeps <strong className="text-white">Manual Payment</strong> (manual approval by admin/gym owner) alongside <strong className="text-emerald-400">Online Payment via GROCAVE</strong> (instant automatic access for both Gym Admin Subscriptions & Gym Member Fees).
+            <p className="text-copy leading-relaxed">
+              RepSetu keeps <strong className="text-ink">Manual Payment</strong> (manual approval by admin/gym owner) alongside <strong className="text-success">Online Payment via GROCAVE</strong> (instant automatic access for both Gym Admin Subscriptions & Gym Member Fees).
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-xl bg-[#6A00FF]/10 border border-[#6A00FF]/30 space-y-2">
-              <div className="font-bold text-white text-sm">Flow A: Gym Admin Pays Online (RepSetu SaaS Plan)</div>
-              <p className="text-[11px] text-gray-300">
-                Redirect Gym Admin to <code className="text-[#b992ff]">/pay/repsetu-pro</code> or create a locked session via <code className="text-emerald-300">POST /api/create-checkout-session</code> with <code className="text-white">paymentType: "gym_subscription"</code>.
+            <div className="p-4 rounded-xl bg-accent/10 border border-accent/30 space-y-2">
+              <div className="font-bold text-ink text-sm">Flow A: Gym Admin Pays Online (RepSetu SaaS Plan)</div>
+              <p className="text-[11px] text-copy">
+                Redirect Gym Admin to <code className="text-accent">/pay/repsetu-pro</code> or create a locked session via <code className="text-success">POST /api/create-checkout-session</code> with <code className="text-ink">paymentType: "gym_subscription"</code>.
               </p>
               <button
                 type="button"
@@ -741,17 +741,17 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                     'flow_a'
                   )
                 }
-                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] inline-flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg bg-ink/10 hover:bg-ink/20 text-ink text-[11px] inline-flex items-center gap-1"
               >
-                {copiedKey === 'flow_a' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                {copiedKey === 'flow_a' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
                 <span>{copiedKey === 'flow_a' ? 'Copied Flow A URL' : 'Copy Gym Subscription URL'}</span>
               </button>
             </div>
 
             <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-2">
-              <div className="font-bold text-white text-sm">Flow B: Gym Member Pays Online to Gym Owner</div>
-              <p className="text-[11px] text-gray-300">
-                Redirect Gym Member to <code className="text-emerald-300">/pay/repsetu-member-fee</code> with dynamic <code className="text-white">amount</code>, <code className="text-white">gym_id</code>, <code className="text-white">gym_name</code>, <code className="text-white">member_id</code>, <code className="text-white">ref_id</code> & <code className="text-white">gst=0</code>.
+              <div className="font-bold text-ink text-sm">Flow B: Gym Member Pays Online to Gym Owner</div>
+              <p className="text-[11px] text-copy">
+                Redirect Gym Member to <code className="text-success">/pay/repsetu-member-fee</code> with dynamic <code className="text-ink">amount</code>, <code className="text-ink">gym_id</code>, <code className="text-ink">gym_name</code>, <code className="text-ink">member_id</code>, <code className="text-ink">ref_id</code> & <code className="text-ink">gst=0</code>.
               </p>
               <button
                 type="button"
@@ -761,21 +761,21 @@ export default function AdminPaymentsHubTab({ orders, gateways, onRefresh }) {
                     'flow_b'
                   )
                 }
-                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] inline-flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg bg-ink/10 hover:bg-ink/20 text-ink text-[11px] inline-flex items-center gap-1"
               >
-                {copiedKey === 'flow_b' ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+                {copiedKey === 'flow_b' ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
                 <span>{copiedKey === 'flow_b' ? 'Copied Flow B URL' : 'Copy Gym Member Fee URL'}</span>
               </button>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-black/40 border border-white/10 space-y-2">
-            <div className="font-bold text-white">Order Verification Endpoint (For RepSetu Return Page):</div>
-            <code className="block font-mono text-[11px] text-emerald-300 break-all">
+          <div className="p-4 rounded-xl bg-black/40 border border-ink/10 space-y-2">
+            <div className="font-bold text-ink">Order Verification Endpoint (For RepSetu Return Page):</div>
+            <code className="block font-mono text-[11px] text-success break-all">
               GET https://grocave.online/api/orders?orderId=ORD-GCV-XXXXXX
             </code>
-            <p className="text-[11px] text-gray-400">
-              Returns <code className="text-white">{`{ verified: true, order: { paymentType, gymId, externalUserId, externalReferenceId, planCode, totalAmount, status: "paid" } }`}</code> directly from Railway PostgreSQL so RepSetu can immediately unlock access even before/alongside the signed webhook!
+            <p className="text-[11px] text-copy">
+              Returns <code className="text-ink">{`{ verified: true, order: { paymentType, gymId, externalUserId, externalReferenceId, planCode, totalAmount, status: "paid" } }`}</code> directly from Railway PostgreSQL so RepSetu can immediately unlock access even before/alongside the signed webhook!
             </p>
           </div>
         </div>

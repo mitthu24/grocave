@@ -61,12 +61,44 @@ export const COMPANY_INFO = {
 
 export const SERVICES = [
   {
+    id: "whatsapp-support",
+    title: "WhatsApp Automation & Support Agents",
+    category: "Customer Support",
+    icon: "MessageCircle",
+    description: "Respond to routine questions and send timely updates through WhatsApp, with a handoff to your team when a customer needs a person.",
+    features: ["Automated replies and follow-ups", "Customer support agents", "Notifications and reminders", "Human handoff"]
+  },
+  {
+    id: "business-process-automation",
+    title: "Business & Process Automation",
+    category: "Operations",
+    icon: "Workflow",
+    description: "Connect the tools your team already uses and automate repetitive steps across departments.",
+    features: ["Approval workflows", "Task routing and reminders", "Data entry and synchronization"]
+  },
+  {
+    id: "reporting-automation",
+    title: "MIS Reporting & Dashboard Automation",
+    category: "Reporting & Analytics",
+    icon: "ChartNoAxesCombined",
+    description: "Turn data from spreadsheets and business systems into scheduled MIS reports and dashboards that refresh automatically.",
+    features: ["Scheduled MIS reports", "Automated dashboard updates", "KPI tracking and report delivery"]
+  },
+  {
+    id: "hrms",
+    title: "HR Management Systems (HRMS)",
+    category: "People Operations",
+    icon: "UsersRound",
+    description: "Bring employee records and everyday HR workflows into one system tailored to your team.",
+    features: ["Employee records and onboarding", "Attendance and leave management", "HR approvals and reporting"]
+  },
+  {
     id: "custom-software",
-    title: "Custom Problem-Solving Software",
+    title: "Custom Internal Business Software",
     category: "Enterprise Systems",
     icon: "Cpu",
     badge: "Core Expertise",
-    description: "Tailor-made software architectures engineered to eradicate operational friction, automate legacy manual processes, and drive measurable revenue expansion.",
+    description: "Build internal tools around the way your teams work, from employee portals to operational systems and custom ERP modules.",
     features: [
       "Process Automation & Workflow Orchestration",
       "Legacy Codebase Modernization & Migration",
@@ -144,6 +176,14 @@ export const SERVICES = [
       "Webhook Architecture & Event-driven Queues"
     ]
   }
+];
+
+export const DEFAULT_INQUIRY_SERVICE = SERVICES.find(({ id }) => id === 'custom-software').title;
+
+export const INQUIRY_SERVICES = [
+  ...SERVICES.map(({ title }) => title),
+  'ERP, Inventory & GST Automation',
+  'Legacy Modernization & Cloud Migration'
 ];
 
 export const PRODUCTS = [

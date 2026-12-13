@@ -1,50 +1,32 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import Hero from '../components/Hero';
-import ProblemSolvingMatrix from '../components/ProblemSolvingMatrix';
-import SolutionsSection from '../components/SolutionsSection';
 import ProductsShowcase from '../components/ProductsShowcase';
-import CostEstimator from '../components/CostEstimator';
-import AboutSection from '../components/AboutSection';
-import ContactSection from '../components/ContactSection';
+import SolutionsSection from '../components/SolutionsSection';
 
 export default function HomePage() {
-  const navigate = useNavigate();
-  const [estimatorData, setEstimatorData] = useState(null);
-
-  const handleEstimateTransfer = (estimate) => {
-    setEstimatorData(estimate);
-    const contactEl = document.getElementById('contact-section');
-    if (contactEl) {
-      contactEl.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/contact');
-    }
-  };
-
   return (
     <>
-      <Hero 
-        onExploreSolutions={() => navigate('/solutions')}
-        onOpenContact={() => navigate('/contact')}
-        onOpenEstimator={() => {
-          const el = document.getElementById('estimator-anchor');
-          if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }}
-      />
-      <ProblemSolvingMatrix onOpenContact={() => navigate('/contact')} />
-      <SolutionsSection onOpenContact={() => navigate('/contact')} />
-      <ProductsShowcase onOpenContact={() => navigate('/contact')} />
-      
-      <div id="estimator-anchor">
-        <CostEstimator onSelectEstimate={handleEstimateTransfer} />
+      <Hero />
+      <div id="portfolio">
+        <ProductsShowcase />
       </div>
-      
-      <AboutSection onOpenContact={() => navigate('/contact')} />
-      
-      <div id="contact-section">
-        <ContactSection prefillData={estimatorData} />
-      </div>
+      <SolutionsSection />
+      <section className="frame home-company" aria-labelledby="home-company-title">
+        <div>
+          <p className="eyebrow"><span /> The company</p>
+          <h2 id="home-company-title">Built for the long term.</h2>
+          <p>Grocave brings product development, engineering, and billing together under one company. Each product serves a different need, with Grocave behind it.</p>
+          <Link className="simple-link" to="/about">About Grocave <ArrowUpRight size={17} /></Link>
+        </div>
+        <div className="home-contact">
+          <span className="contact-emoji" aria-hidden="true">??</span>
+          <h3>Have a project in mind?</h3>
+          <p>Tell us what you’re building or what you need to solve.</p>
+          <Link className="primary-link" to="/contact">Talk to us <ArrowUpRight size={17} /></Link>
+        </div>
+      </section>
     </>
   );
 }

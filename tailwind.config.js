@@ -8,6 +8,16 @@ export default {
   theme: {
     extend: {
       colors: {
+        canvas: "#f8f7ff",
+        surface: "#ffffff",
+        muted: "#eeebfc",
+        ink: "#211e27",
+        copy: "#58545f",
+        accent: "#5633c3",
+        "accent-hover": "#4321a4",
+        success: "#126749",
+        danger: "#a12836",
+        warning: "#845412",
         brand: {
           50: '#f4f0ff',
           100: '#ebdfff',
@@ -32,8 +42,8 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['Space Grotesk', 'Plus Jakarta Sans', 'sans-serif'],
+        sans: ['DM Sans', 'system-ui', 'sans-serif'],
+        display: ['DM Sans', 'system-ui', 'sans-serif'],
       },
       animation: {
         'pulse-subtle': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
