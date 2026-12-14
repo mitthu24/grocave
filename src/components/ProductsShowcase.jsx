@@ -45,6 +45,11 @@ function cleanDomain(url) {
   }
 }
 
+function findMatchingBrand(product) {
+  const hay = `${product.slug || ''} ${product.name || ''} ${product.targetWebsiteName || ''} ${product.targetWebsiteUrl || ''}`.toLowerCase();
+  return SUBSIDIARY_BRANDS.find((b) => hay.includes(b.id)) || null;
+}
+
 export default function ProductsShowcase() {
   const [products, setProducts] = useState(null);
 
@@ -61,6 +66,28 @@ export default function ProductsShowcase() {
     };
   }, []);
 
+  // Single unified catalog: live Railway DB products + any official brand not already listed
+  const catalogItems = React.useMemo(() => {
+    const live = Array.isArray(products) ? products : [];
+    const presentBrands = new Set(
+      live.map((p) => findMatchingBrand(p)?.id).filter(Boolean)
+    );
+    const missingBrands = SUBSIDIARY_BRANDS.filter((b) => !presentBrands.has(b.id)).map((brand) => ({
+      id: `brand_${brand.id}`,
+      slug: brand.slug,
+      name: `${brand.name} — ${brand.tagline}`,
+      category: brand.category,
+      description: brand.description,
+      imageUrl: brand.image,
+      targetWebsiteName: brand.name,
+      targetWebsiteUrl: brand.url,
+      price: 0,
+      acceptPayments: false,
+      isBrandFallback: true
+    }));
+    return products === null ? [] : [...live, ...missingBrands];
+  }, [products]);
+
   return (
     <section className="portfolio" aria-labelledby="portfolio-title">
       <div className="frame">
@@ -74,102 +101,19 @@ export default function ProductsShowcase() {
           </p>
         </div>
 
-        {/* Official Parent-Company Flagship Platforms with Real Previews & Direct Links */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
-          {SUBSIDIARY_BRANDS.map((brand) => {
-            const matchedProduct = products?.find((p) => {
-              const hay = `${p.slug || ''} ${p.name || ''} ${p.targetWebsiteName || ''}`.toLowerCase();
-              return hay.includes(brand.id);
-            });
-            const checkoutTarget = matchedProduct ? `/pay/${matchedProduct.slug || matchedProduct.id}` : `/pay/${brand.slug}`;
-            return (
-            <article
-              key={brand.id}
-              className="group rounded-2xl bg-white border border-[#ded7ef] overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#5633c3]/40 transition-all duration-300 hover:-translate-y-1 min-w-0"
-            >
-              <div>
-                {/* Clickable Real Website Preview Image */}
-                <a
-                  href={brand.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="block relative aspect-[16/9] w-full overflow-hidden bg-[#100b19] border-b border-[#ece7f6]"
-                  aria-label={`Visit ${brand.name} at ${brand.domain}`}
-                >
-                  <img
-                    src={brand.image}
-                    alt={`${brand.name} — ${brand.tagline}`}
-                    loading="lazy"
-                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-                  />
-                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#100b19]/85 backdrop-blur-sm border border-white/15 text-white text-[10px] font-semibold">
-                    Operated by Grocave
-                  </span>
-                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#100b19] text-[11px] font-bold shadow-md">
-                    <span>{brand.domain}</span>
-                    <ExternalLink size={11} />
-                  </span>
-                </a>
-
-                <div className="p-5">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#5633c3] mb-1">
-                    {brand.category}
-                  </div>
-                  <h3 className="text-xl font-bold text-[#100b19]">{brand.name}</h3>
-                  <p className="text-xs sm:text-sm text-[#595266] mt-1.5 leading-relaxed">
-                    {brand.description}
-                  </p>
-                  <div className="flex flex-wrap gap-1.5 mt-3.5">
-                    {brand.highlights.map((tag) => (
-                      <span
-                        key={tag}
-                        className="px-2 py-0.5 rounded-md bg-[#f5f2fc] text-[#4321a4] text-[11px] font-medium"
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              </div>
-
-              <div className="px-5 pb-5 pt-3 border-t border-[#ece7f6] flex items-center justify-between gap-2 text-xs">
-                <a
-                  href={brand.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#5633c3] hover:bg-[#4321a4] text-white font-bold transition-colors"
-                >
-                  <Globe size={13} className="flex-shrink-0" />
-                  <span>Visit {brand.name}</span>
-                  <ExternalLink size={12} className="flex-shrink-0" />
-                </a>
-                <Link
-                  to={checkoutTarget}
-                  className="inline-flex items-center gap-1 font-bold text-[#5633c3] hover:underline flex-shrink-0"
-                >
-                  <span>Checkout</span>
-                  <ArrowUpRight size={15} />
-                </Link>
-              </div>
-            </article>
-            );
-          })}
-        </div>
-
-        {/* Live Billing & Checkout Catalog (Synced from Railway PostgreSQL) */}
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <h3 className="text-base sm:text-lg font-bold text-[#100b19]">
-            Live Plans &amp; Centralized Checkout
-          </h3>
-          <span className="text-xs text-[#595266]">Billed under GROCAVE</span>
-        </div>
-
         {products === null && <p role="status">Loading portfolio…</p>}
-        {products?.length === 0 && <p>There are no public products listed at the moment.</p>}
+        {products !== null && catalogItems.length === 0 && (
+          <p>There are no public products listed at the moment.</p>
+        )}
+
         <div className="product-grid">
-          {products?.map((product, index) => {
+          {catalogItems.map((product, index) => {
+            const matchedBrand = findMatchingBrand(product);
             const Icon = pickProductIcon(product, index);
-            const previewImg = pickProductImage(product);
+            const previewImg = pickProductImage(product) || matchedBrand?.image || '';
+            const externalUrl = product.targetWebsiteUrl || matchedBrand?.url || '';
+            const domain = cleanDomain(externalUrl);
+            const hasExternalSite = Boolean(externalUrl && domain && domain !== 'grocave.online');
             const hasPrice = Number(product.price) > 0 && product.acceptPayments !== false;
             const price = Number(product.price).toLocaleString('en-IN', {
               style: 'currency',
@@ -177,15 +121,13 @@ export default function ProductsShowcase() {
               maximumFractionDigits: 2,
               minimumFractionDigits: 0
             });
-            const domain = cleanDomain(product.targetWebsiteUrl);
-            const hasExternalSite = Boolean(product.targetWebsiteUrl && domain && domain !== 'grocave.online');
 
             return (
               <article className="product-card" key={product.id}>
                 {previewImg ? (
                   hasExternalSite ? (
                     <a
-                      href={product.targetWebsiteUrl}
+                      href={externalUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="block relative aspect-[16/9] w-full overflow-hidden bg-[#100b19] border-b border-[#ece7f6]"
@@ -197,6 +139,9 @@ export default function ProductsShowcase() {
                         loading="lazy"
                         className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
                       />
+                      <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#100b19]/85 backdrop-blur-sm border border-white/15 text-white text-[10px] font-semibold">
+                        Operated by Grocave
+                      </span>
                       <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#100b19] text-[11px] font-bold shadow">
                         <span>{domain}</span>
                         <ExternalLink size={11} />
@@ -230,21 +175,22 @@ export default function ProductsShowcase() {
                         <strong>{price}</strong> <span>· {product.billingCycle}</span>
                       </p>
                     )}
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2">
+                      {hasExternalSite && (
+                        <a
+                          href={externalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#5633c3] hover:bg-[#4321a4] text-white text-xs font-bold transition-colors"
+                        >
+                          <Globe size={13} className="flex-shrink-0" />
+                          <span>Visit {matchedBrand?.name || domain}</span>
+                          <ExternalLink size={12} className="flex-shrink-0" />
+                        </a>
+                      )}
                       <Link className="simple-link" to={hasPrice ? `/pay/${product.slug || product.id}` : '/contact'}>
                         {hasPrice ? 'View checkout' : 'Request information'} <ArrowUpRight size={16} />
                       </Link>
-                      {hasExternalSite && (
-                        <a
-                          href={product.targetWebsiteUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#5633c3] hover:underline"
-                        >
-                          <span>Visit {domain}</span>
-                          <ExternalLink size={13} />
-                        </a>
-                      )}
                     </div>
                   </div>
                 </div>
