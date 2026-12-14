@@ -17,11 +17,11 @@ export default function HomePage() {
         <div>
           <p className="eyebrow"><span /> The company</p>
           <h2 id="home-company-title">Built for the long term.</h2>
-          <p>Grocave brings product development, engineering, and billing together under one company. Each product serves a different need, with Grocave behind it.</p>
+          <p>Grocave brings product development, engineering, and centralized billing together under one parent company — powering HrHisab, RepSetu, and AwasLok.</p>
           <Link className="simple-link" to="/about">About Grocave <ArrowUpRight size={17} /></Link>
         </div>
         <div className="home-contact">
-          <span className="contact-emoji" aria-hidden="true">??</span>
+          <span className="contact-emoji" aria-hidden="true">👋</span>
           <h3>Have a project in mind?</h3>
           <p>Tell us what you’re building or what you need to solve.</p>
           <Link className="primary-link" to="/contact">Talk to us <ArrowUpRight size={17} /></Link>

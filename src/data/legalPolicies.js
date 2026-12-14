@@ -1,15 +1,17 @@
-import { COMPANY_INFO } from './companyData';
+import { COMPANY_INFO, SUBSIDIARY_BRANDS } from './companyData';
+
+const OPERATED_BRANDS_LIST = SUBSIDIARY_BRANDS.map((b) => `${b.name} (${b.domain})`).join(', ');
 
 export const LEGAL_POLICIES = {
   privacy: {
     id: "privacy",
     title: "Privacy Policy",
     subtitle: "Compliance with Indian DPDP Act 2023, IT Act 2000 & Global Data Standards",
-    lastUpdated: "November 2024",
+    lastUpdated: "December 2026",
     content: [
       {
         heading: "1. Introduction & Overview",
-        text: `Welcome to GROCAVE (Trade Name: GROCAVE, GSTIN: ${COMPANY_INFO.gstin}). We value your trust and are fully committed to protecting your personal data and business confidentiality. This Privacy Policy describes how GROCAVE ("we", "our", or "us") collects, stores, uses, processes, and protects your information when you visit our website, engage with our software development services, or use any of our proprietary problem-solving digital platforms.`
+        text: `Welcome to GROCAVE (Trade Name: GROCAVE, GSTIN: ${COMPANY_INFO.gstin}). GROCAVE is the parent software company that owns, develops, bills for, and operates its proprietary SaaS platforms: ${OPERATED_BRANDS_LIST}. We value your trust and are fully committed to protecting your personal data and business confidentiality. This Privacy Policy describes how GROCAVE ("we", "our", or "us") collects, stores, uses, processes, and protects your information across grocave.online and all GROCAVE-operated platforms (${OPERATED_BRANDS_LIST}).`
       },
       {
         heading: "2. Statutory Compliance (DPDP Act 2023 & IT Act)",
@@ -76,7 +78,7 @@ export const LEGAL_POLICIES = {
     content: [
       {
         heading: "1. Agreement to Terms",
-        text: `These Terms and Conditions constitute a legally binding agreement between you (whether individually or on behalf of an entity, "Client") and GROCAVE (GSTIN: ${COMPANY_INFO.gstin}, with principal business address at ${COMPANY_INFO.businessAddress.full}). By accessing our site, commissioning custom software development, or utilizing our SaaS applications, you acknowledge that you have read, understood, and agreed to be bound by these Terms.`
+        text: `These Terms and Conditions constitute a legally binding agreement between you (whether individually or on behalf of an entity, "Client") and GROCAVE (GSTIN: ${COMPANY_INFO.gstin}, with principal business address at ${COMPANY_INFO.businessAddress.full}). GROCAVE is the parent legal entity owning and operating its software portfolio including ${OPERATED_BRANDS_LIST}. By accessing our websites, subscribing to any GROCAVE-operated SaaS platform, or commissioning custom software development, you acknowledge that you have read, understood, and agreed to be bound by these Terms.`
       },
       {
         heading: "2. Scope of Services",
@@ -91,7 +93,7 @@ export const LEGAL_POLICIES = {
           },
           {
             title: "Grocave Pre-Existing IP & Frameworks:",
-            detail: `GROCAVE retains full ownership of its pre-existing libraries, modular architectural boilerplates, proprietary algorithms (including CoreFlow™, OmniPulse™, CloudShield™), and internal development tools used during engineering. Clients receive a perpetual, non-exclusive, royalty-free license to use such embedded components as incorporated into the final deliverable.`
+            detail: `GROCAVE retains full ownership of its pre-existing libraries, modular architectural boilerplates, proprietary SaaS platforms (including HrHisab™, RepSetu™, and AwasLok™), and internal development tools used during engineering. Clients receive a perpetual, non-exclusive, royalty-free license to use such embedded components as incorporated into custom deliverables.`
           }
         ]
       },
@@ -282,7 +284,7 @@ export const LEGAL_POLICIES = {
     content: [
       {
         heading: "1. Brand & Trademark Notice",
-        text: `The GROCAVE mark, logo, the stylized "G" swoosh insignia, the phrase "BUILD • GROW • THRIVE", and all related product identifiers (including CoreFlow™, OmniPulse™, CloudShield™) are the exclusive intellectual property of GROCAVE. Any unauthorized reproduction, imitation, or commercial use without prior written consent is strictly prohibited.`
+        text: `The GROCAVE mark, logo, the stylized "G" swoosh insignia, the phrase "BUILD • GROW • THRIVE", and all owned software platform brands and domains operated by GROCAVE — including HrHisab (hrhisab.online), RepSetu (repsetu.online), and AwasLok (awaslok.online) — are the exclusive intellectual property of GROCAVE (GSTIN: ${COMPANY_INFO.gstin}). Any unauthorized reproduction, imitation, or commercial use without prior written consent is strictly prohibited.`
       },
       {
         heading: "2. Technical Advice Disclaimer",
@@ -303,7 +305,7 @@ export const LEGAL_POLICIES = {
     content: [
       {
         heading: "1. Overview & Meta Compliance Statement",
-        text: `In accordance with Meta Platform Terms, WhatsApp Business Solution Provider policies, and the Digital Personal Data Protection Act, 2023 (DPDP Act) of India, GROCAVE provides this User Data Deletion Instructions URL to give users full transparency and total control over their personal data. If you have interacted with GROCAVE through our WhatsApp Business Platform, WhatsApp Cloud API integrations, chatbots, customer support channels, or Facebook/Meta Apps, you have the fundamental right to request the permanent deletion of your data.`
+        text: `In accordance with Meta Platform Terms, WhatsApp Business Solution Provider policies, and the Digital Personal Data Protection Act, 2023 (DPDP Act) of India, GROCAVE provides this User Data Deletion Instructions URL covering GROCAVE (grocave.online) and all platforms owned and operated by GROCAVE: ${OPERATED_BRANDS_LIST}. If you have interacted with GROCAVE, HrHisab, RepSetu, or AwasLok through our WhatsApp Business Platform, WhatsApp Cloud API notifications, chatbots, customer support channels, or Facebook/Meta Apps, you have the fundamental right to request the permanent deletion of your data.`
       },
       {
         heading: "2. Categories of Data Collected via Meta & WhatsApp Integrations",
@@ -403,7 +405,7 @@ export const LEGAL_POLICIES = {
       },
       {
         heading: "3. Mother-Company & Multi-Website Checkout Cookies",
-        text: `GROCAVE acts as the centralized billing and payment hub for multiple proprietary software websites and SaaS platforms operated by GROCAVE (GSTIN: ${COMPANY_INFO.gstin}). When you click a purchase link from a subsidiary website and land on grocave.online/pay, temporary first-party checkout state cookies and signed redirect tokens are used solely to verify payment completion and securely provision your software license on the destination website.`
+        text: `GROCAVE acts as the centralized parent company and billing hub for its owned software websites and SaaS platforms: ${OPERATED_BRANDS_LIST} (GSTIN: ${COMPANY_INFO.gstin}). When you click a purchase or payment link from HrHisab, RepSetu, or AwasLok and land on grocave.online/pay, temporary first-party checkout state cookies and signed redirect tokens are used solely to verify payment completion and securely provision your software access on the destination website.`
       },
       {
         heading: "4. Cookie Retention & Lifespan",

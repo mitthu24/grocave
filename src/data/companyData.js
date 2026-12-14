@@ -186,30 +186,72 @@ export const INQUIRY_SERVICES = [
   'Legacy Modernization & Cloud Migration'
 ];
 
+export const SUBSIDIARY_BRANDS = [
+  {
+    id: "hrhisab",
+    slug: "hrhisab",
+    name: "HrHisab",
+    domain: "hrhisab.online",
+    url: "https://www.hrhisab.online",
+    category: "HRMS & Payroll SaaS",
+    tagline: "The complete people platform for Indian companies",
+    description:
+      "Hiring, attendance, shift tracking, automated payroll, PF, ESI compliance, and an employee self-service app in one unified workspace built for Indian teams.",
+    highlights: ["Payroll, PF & ESI", "Attendance & Leave", "Employee App"],
+    icon: "UsersRound"
+  },
+  {
+    id: "repsetu",
+    slug: "repsetu-pro",
+    name: "RepSetu",
+    domain: "repsetu.online",
+    url: "https://www.repsetu.online",
+    category: "Gym & Fitness SaaS",
+    tagline: "Gym management software & member app",
+    description:
+      "Operating system for modern gyms, fitness studios, and trainers — QR & selfie attendance, automated WhatsApp fee reminders, member app, workout videos, gym website, and Reva AI trainer.",
+    highlights: ["QR & Selfie Attendance", "WhatsApp Fee Alerts", "Member App & Reva AI"],
+    icon: "Dumbbell"
+  },
+  {
+    id: "awaslok",
+    slug: "awaslok",
+    name: "AwasLok",
+    domain: "awaslok.online",
+    url: "https://awaslok.online",
+    category: "PG & Hostel Management SaaS",
+    tagline: "Property, PG & hostel management made simple",
+    description:
+      "PG, hostel, and rental property management platform for India — track vacant beds, onboard tenants, verify UPI rent payments, send automated rent reminders, and issue digital receipts.",
+    highlights: ["Vacant Bed Tracking", "UPI Rent Verification", "Digital Receipts"],
+    icon: "Building2"
+  }
+];
+
 export const PRODUCTS = [
   {
-    name: "Grocave CoreFlow™",
-    tagline: "Enterprise Operations & Inventory Intelligence",
-    description: "An all-in-one business management engine that eliminates inventory stockouts, synchronizes multi-warehouse logistics, and automates GST invoicing in real-time.",
-    metrics: "42% Reduction in Operating Costs",
+    name: "HrHisab",
+    tagline: "The complete people platform for Indian companies",
+    description: "Hiring, attendance, payroll, PF, ESI, time tracking, and employee self-service app in one workspace. Owned and operated by GROCAVE.",
+    metrics: "hrhisab.online",
     status: "Live & Deployed",
-    tags: ["Inventory Intelligence", "GST Automation", "Multi-Store Sync"]
+    tags: ["Payroll & PF/ESI", "Attendance", "Employee App"]
   },
   {
-    name: "Grocave OmniPulse™",
-    tagline: "Customer Engagement & WhatsApp Automation Engine",
-    description: "Unifies multi-channel customer communications, automated transactional updates, and ticketing into a unified high-speed dashboard.",
-    metrics: "3.8x Faster Support Resolution",
+    name: "RepSetu",
+    tagline: "Gym management software & member app",
+    description: "QR & selfie attendance, fee reminders, member app, workout videos, gym website, and Reva AI trainer. Owned and operated by GROCAVE.",
+    metrics: "repsetu.online",
     status: "Live & Deployed",
-    tags: ["WhatsApp API", "CRM Telemetry", "Automated Ticketing"]
+    tags: ["Gym Management", "WhatsApp Dues", "Member App"]
   },
   {
-    name: "Grocave CloudShield™",
-    tagline: "Compliance, Audit & Security Telemetry",
-    description: "Automated audit logs, Indian DPDP Act & GDPR compliance monitoring, and real-time vulnerability detection for modern tech applications.",
-    metrics: "100% Audit Readiness",
-    status: "Enterprise Tier",
-    tags: ["DPDP 2023 Compliance", "Role Security", "Audit Telemetry"]
+    name: "AwasLok",
+    tagline: "PG, hostel & property management made simple",
+    description: "Track vacant beds, manage tenants, verify UPI rent payments, and issue digital receipts for Indian PGs and hostels. Owned and operated by GROCAVE.",
+    metrics: "awaslok.online",
+    status: "Live & Deployed",
+    tags: ["Vacant Beds", "UPI Rent Tracking", "Digital Receipts"]
   }
 ];
 

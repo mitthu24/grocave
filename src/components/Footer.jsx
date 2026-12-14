@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import GrocaveLogo from './GrocaveLogo';
-import { COMPANY_INFO as company } from '../data/companyData';
+import { COMPANY_INFO as company, SUBSIDIARY_BRANDS } from '../data/companyData';
 import { triggerCookieSettingsModal } from '../utils/cookies';
 
 const companyLinks = [
@@ -21,7 +21,28 @@ export default function Footer() {
         <div className="footer-grid">
           <div>
             <Link to="/" aria-label="Grocave home"><GrocaveLogo size="md" showTagline={false} /></Link>
-            <p>Parent company for Grocave’s software products and engineering services.</p>
+            <p>Parent company owning, operating, and billing for HrHisab, RepSetu, AwasLok, and custom software engineering services.</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '14px' }}>
+              {SUBSIDIARY_BRANDS.map((brand) => (
+                <a
+                  key={brand.id}
+                  href={brand.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    color: '#e8d9fd',
+                    padding: '4px 10px',
+                    borderRadius: '999px',
+                    border: '1px solid #ffffff26',
+                    background: '#ffffff0d'
+                  }}
+                >
+                  {brand.name} ({brand.domain}) ↗
+                </a>
+              ))}
+            </div>
           </div>
           <nav aria-label="Company links">
             <h2>Explore</h2>
