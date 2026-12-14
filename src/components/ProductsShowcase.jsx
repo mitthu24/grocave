@@ -27,11 +27,13 @@ function pickProductIcon(product, index) {
   return fallbackIcons[index % fallbackIcons.length];
 }
 
-function getBrandIcon(iconName) {
-  if (iconName === 'UsersRound') return UsersRound;
-  if (iconName === 'Dumbbell') return Dumbbell;
-  if (iconName === 'Building2') return Building2;
-  return Globe;
+function pickProductImage(product) {
+  if (product.imageUrl) return product.imageUrl;
+  const key = `${product.slug || ''} ${product.name || ''} ${product.targetWebsiteName || ''} ${product.targetWebsiteUrl || ''}`.toLowerCase();
+  if (key.includes('hrhisab')) return '/products/hrhisab-preview.jpg';
+  if (key.includes('awaslok')) return '/products/awaslok-preview.jpg';
+  if (key.includes('repsetu')) return '/products/repsetu-preview.jpg';
+  return '';
 }
 
 function cleanDomain(url) {
@@ -72,30 +74,52 @@ export default function ProductsShowcase() {
           </p>
         </div>
 
-        {/* Official Parent-Company Brand Ownership Directory (HrHisab, RepSetu, AwasLok) */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        {/* Official Parent-Company Flagship Platforms with Real Previews & Direct Links */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-10">
           {SUBSIDIARY_BRANDS.map((brand) => {
-            const BrandIcon = getBrandIcon(brand.icon);
+            const matchedProduct = products?.find((p) => {
+              const hay = `${p.slug || ''} ${p.name || ''} ${p.targetWebsiteName || ''}`.toLowerCase();
+              return hay.includes(brand.id);
+            });
+            const checkoutTarget = matchedProduct ? `/pay/${matchedProduct.slug || matchedProduct.id}` : `/pay/${brand.slug}`;
             return (
-              <div
-                key={brand.id}
-                className="rounded-2xl bg-white border border-[#ded7ef] p-5 flex flex-col justify-between shadow-sm hover:shadow-md hover:border-[#5633c3]/40 transition-all min-w-0"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#5633c3]/10 text-[#5633c3] flex items-center justify-center flex-shrink-0">
-                      <BrandIcon size={20} />
-                    </div>
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold">
-                      Operated by Grocave
-                    </span>
-                  </div>
+            <article
+              key={brand.id}
+              className="group rounded-2xl bg-white border border-[#ded7ef] overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-xl hover:border-[#5633c3]/40 transition-all duration-300 hover:-translate-y-1 min-w-0"
+            >
+              <div>
+                {/* Clickable Real Website Preview Image */}
+                <a
+                  href={brand.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block relative aspect-[16/9] w-full overflow-hidden bg-[#100b19] border-b border-[#ece7f6]"
+                  aria-label={`Visit ${brand.name} at ${brand.domain}`}
+                >
+                  <img
+                    src={brand.image}
+                    alt={`${brand.name} — ${brand.tagline}`}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#100b19]/85 backdrop-blur-sm border border-white/15 text-white text-[10px] font-semibold">
+                    Operated by Grocave
+                  </span>
+                  <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#100b19] text-[11px] font-bold shadow-md">
+                    <span>{brand.domain}</span>
+                    <ExternalLink size={11} />
+                  </span>
+                </a>
+
+                <div className="p-5">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-[#5633c3] mb-1">
                     {brand.category}
                   </div>
-                  <h3 className="text-lg font-bold text-[#100b19]">{brand.name}</h3>
-                  <p className="text-xs text-[#595266] mt-1.5 leading-relaxed">{brand.description}</p>
-                  <div className="flex flex-wrap gap-1.5 mt-3">
+                  <h3 className="text-xl font-bold text-[#100b19]">{brand.name}</h3>
+                  <p className="text-xs sm:text-sm text-[#595266] mt-1.5 leading-relaxed">
+                    {brand.description}
+                  </p>
+                  <div className="flex flex-wrap gap-1.5 mt-3.5">
                     {brand.highlights.map((tag) => (
                       <span
                         key={tag}
@@ -106,28 +130,38 @@ export default function ProductsShowcase() {
                     ))}
                   </div>
                 </div>
-                <div className="mt-4 pt-3 border-t border-[#ece7f6] flex items-center justify-between gap-2 text-xs">
-                  <a
-                    href={brand.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-bold text-[#5633c3] hover:underline truncate"
-                  >
-                    <Globe size={14} className="flex-shrink-0" />
-                    <span className="truncate">{brand.domain}</span>
-                    <ExternalLink size={12} className="flex-shrink-0" />
-                  </a>
-                  <Link
-                    to={`/pay/${brand.slug}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[#100b19] hover:text-[#5633c3] flex-shrink-0"
-                  >
-                    <span>Checkout</span>
-                    <ArrowUpRight size={14} />
-                  </Link>
-                </div>
               </div>
+
+              <div className="px-5 pb-5 pt-3 border-t border-[#ece7f6] flex items-center justify-between gap-2 text-xs">
+                <a
+                  href={brand.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-[#5633c3] hover:bg-[#4321a4] text-white font-bold transition-colors"
+                >
+                  <Globe size={13} className="flex-shrink-0" />
+                  <span>Visit {brand.name}</span>
+                  <ExternalLink size={12} className="flex-shrink-0" />
+                </a>
+                <Link
+                  to={checkoutTarget}
+                  className="inline-flex items-center gap-1 font-bold text-[#5633c3] hover:underline flex-shrink-0"
+                >
+                  <span>Checkout</span>
+                  <ArrowUpRight size={15} />
+                </Link>
+              </div>
+            </article>
             );
           })}
+        </div>
+
+        {/* Live Billing & Checkout Catalog (Synced from Railway PostgreSQL) */}
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h3 className="text-base sm:text-lg font-bold text-[#100b19]">
+            Live Plans &amp; Centralized Checkout
+          </h3>
+          <span className="text-xs text-[#595266]">Billed under GROCAVE</span>
         </div>
 
         {products === null && <p role="status">Loading portfolio…</p>}
@@ -135,6 +169,7 @@ export default function ProductsShowcase() {
         <div className="product-grid">
           {products?.map((product, index) => {
             const Icon = pickProductIcon(product, index);
+            const previewImg = pickProductImage(product);
             const hasPrice = Number(product.price) > 0 && product.acceptPayments !== false;
             const price = Number(product.price).toLocaleString('en-IN', {
               style: 'currency',
@@ -143,14 +178,48 @@ export default function ProductsShowcase() {
               minimumFractionDigits: 0
             });
             const domain = cleanDomain(product.targetWebsiteUrl);
+            const hasExternalSite = Boolean(product.targetWebsiteUrl && domain && domain !== 'grocave.online');
 
             return (
               <article className="product-card" key={product.id}>
-                <div className="product-mark" aria-hidden="true">
-                  <div className="product-rings" />
-                  <div className="product-emblem"><Icon size={37} strokeWidth={1.45} /></div>
-                  <span className="product-signal"><Activity size={19} /></span>
-                </div>
+                {previewImg ? (
+                  hasExternalSite ? (
+                    <a
+                      href={product.targetWebsiteUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block relative aspect-[16/9] w-full overflow-hidden bg-[#100b19] border-b border-[#ece7f6]"
+                      aria-label={`Open ${product.targetWebsiteName || product.name}`}
+                    >
+                      <img
+                        src={previewImg}
+                        alt={product.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top transition-transform duration-500 hover:scale-[1.03]"
+                      />
+                      <span className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#100b19] text-[11px] font-bold shadow">
+                        <span>{domain}</span>
+                        <ExternalLink size={11} />
+                      </span>
+                    </a>
+                  ) : (
+                    <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#100b19] border-b border-[#ece7f6]">
+                      <img
+                        src={previewImg}
+                        alt={product.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </div>
+                  )
+                ) : (
+                  <div className="product-mark" aria-hidden="true">
+                    <div className="product-rings" />
+                    <div className="product-emblem"><Icon size={37} strokeWidth={1.45} /></div>
+                    <span className="product-signal"><Activity size={19} /></span>
+                  </div>
+                )}
+
                 <div className="product-body">
                   <p className="product-category">{product.category || product.targetWebsiteName || 'Software'}</p>
                   <h3>{product.name}</h3>
@@ -165,14 +234,14 @@ export default function ProductsShowcase() {
                       <Link className="simple-link" to={hasPrice ? `/pay/${product.slug || product.id}` : '/contact'}>
                         {hasPrice ? 'View checkout' : 'Request information'} <ArrowUpRight size={16} />
                       </Link>
-                      {product.targetWebsiteUrl && domain && domain !== 'grocave.online' && (
+                      {hasExternalSite && (
                         <a
                           href={product.targetWebsiteUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-[#595266] hover:text-[#5633c3] transition-colors"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-[#5633c3] hover:underline"
                         >
-                          <span>{domain}</span>
+                          <span>Visit {domain}</span>
                           <ExternalLink size={13} />
                         </a>
                       )}

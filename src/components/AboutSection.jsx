@@ -164,16 +164,33 @@ export default function AboutSection({ onOpenContact }) {
             {SUBSIDIARY_BRANDS.map((brand) => (
               <div
                 key={brand.id}
-                className="p-5 rounded-xl bg-ink/[0.02] border border-ink/10 flex flex-col justify-between gap-4"
+                className="rounded-xl bg-ink/[0.02] border border-ink/10 overflow-hidden flex flex-col justify-between"
               >
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-accent mb-1">
-                    {brand.category}
+                  {brand.image && (
+                    <a
+                      href={brand.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block aspect-[16/9] w-full overflow-hidden bg-[#100b19] border-b border-ink/10"
+                    >
+                      <img
+                        src={brand.image}
+                        alt={`${brand.name} platform preview`}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top hover:scale-[1.03] transition-transform duration-300"
+                      />
+                    </a>
+                  )}
+                  <div className="p-5 pb-3">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-accent mb-1">
+                      {brand.category}
+                    </div>
+                    <h4 className="text-lg font-bold text-ink">{brand.name}</h4>
+                    <p className="text-xs text-copy leading-relaxed mt-1.5">{brand.description}</p>
                   </div>
-                  <h4 className="text-lg font-bold text-ink">{brand.name}</h4>
-                  <p className="text-xs text-copy leading-relaxed mt-1.5">{brand.description}</p>
                 </div>
-                <div className="pt-3 border-t border-ink/10 flex items-center justify-between gap-2 text-xs">
+                <div className="px-5 pb-4 pt-3 border-t border-ink/10 flex items-center justify-between gap-2 text-xs">
                   <a
                     href={brand.url}
                     target="_blank"

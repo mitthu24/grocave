@@ -192,7 +192,8 @@ export const SUBSIDIARY_BRANDS = [
     slug: "hrhisab",
     name: "HrHisab",
     domain: "hrhisab.online",
-    url: "https://www.hrhisab.online",
+    url: "https://www.hrhisab.online/",
+    image: "/products/hrhisab-preview.jpg",
     category: "HRMS & Payroll SaaS",
     tagline: "The complete people platform for Indian companies",
     description:
@@ -205,7 +206,8 @@ export const SUBSIDIARY_BRANDS = [
     slug: "repsetu-pro",
     name: "RepSetu",
     domain: "repsetu.online",
-    url: "https://www.repsetu.online",
+    url: "https://www.repsetu.online/",
+    image: "/products/repsetu-preview.jpg",
     category: "Gym & Fitness SaaS",
     tagline: "Gym management software & member app",
     description:
@@ -218,7 +220,8 @@ export const SUBSIDIARY_BRANDS = [
     slug: "awaslok",
     name: "AwasLok",
     domain: "awaslok.online",
-    url: "https://awaslok.online",
+    url: "https://awaslok.online/",
+    image: "/products/awaslok-preview.jpg",
     category: "PG & Hostel Management SaaS",
     tagline: "Property, PG & hostel management made simple",
     description:
